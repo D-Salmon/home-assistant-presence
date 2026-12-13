@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Simulation de présence",
+        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée.",
+        "data": {
+          "cuisine": "Cuisine",
+          "bureau": "Bureau",
+          "couloir": "Couloir",
+          "chambre_1": "Chambre 1",
+          "chambre_2": "Chambre 2",
+          "chambre_3": "Chambre 3",
+          "volets": "Volets ou groupe de volets"
+        }
+      },
+      "reconfigure": {
+        "title": "Simulation de présence",
+        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée.",
+        "data": {
+          "cuisine": "Cuisine",
+          "bureau": "Bureau",
+          "couloir": "Couloir",
+          "chambre_1": "Chambre 1",
+          "chambre_2": "Chambre 2",
+          "chambre_3": "Chambre 3",
+          "volets": "Volets ou groupe de volets"
+        }
+      }
+    },
+    "error": {
+      "duplicate": "Les six lumières doivent être distinctes."
+    },
+    "abort": {
+      "single_instance_allowed": "Déjà configuré.",
+      "reconfigure_successful": "Équipements mis à jour."
+    }
+  }
+}

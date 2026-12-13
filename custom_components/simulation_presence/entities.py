@@ -1,0 +1,25 @@
+"""Description des entités du tableau de bord."""
+DOMAIN = "simulation_presence"
+SETTINGS = {
+    'avant_crepuscule': ('switch', 'presence_avant_crepuscule', 'Autoriser la soirée avant le coucher du soleil', []),
+    'simulation_presence': ('switch', 'simulation_presence', 'Simulation de présence', []),
+    'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets']),
+    'chambres_matin': ('select', 'presence_chambres_matin', 'Chambres · Après ouverture (min)', ['30', '10', '15', '20', '45', '60']),
+    'chambres_soir': ('select', 'presence_chambres_soir', 'Chambres · Durée minimale avant fermeture (min)', ['30', '10', '15', '20', '45', '60', '90']),
+    'chambres_pas': ('select', 'presence_chambres_pas', 'Chambres · Changer toutes les (min)', ['5', '1', '2', '3', '10', '15']),
+    'intervalle': ('select', 'presence_intervalle', 'Fréquence des changements (min)', ['15', '5', '10', '20', '30', '60']),
+    'marge': ('select', 'presence_marge', 'Marge aléatoire des horaires (min)', ['15', '0', '5', '10', '20', '30']),
+    'sem_debut': ('time', 'presence_sem_debut', 'Présence semaine Cuisine · allumage', []),
+    'sem_fin': ('time', 'presence_sem_fin', 'Présence semaine Cuisine · extinction', []),
+    'sem_volets': ('time', 'presence_sem_volets', 'Présence semaine Volets · ouverture', []),
+    'we_debut': ('time', 'presence_we_debut', 'Présence week-end Cuisine · allumage', []),
+    'we_fin': ('time', 'presence_we_fin', 'Présence week-end Cuisine · extinction', []),
+    'we_volets': ('time', 'presence_we_volets', 'Présence week-end Volets · ouverture', []),
+    'debut': ('time', 'presence_debut', 'Présence Début de soirée', []),
+    'repas': ('time', 'presence_repas', 'Présence Cuisine · début continu', []),
+    'apres': ('time', 'presence_apres', 'Présence Cuisine · fin continue', []),
+    'fin': ('time', 'presence_fin', 'Présence Extinction générale', []),
+    'we_fermeture': ('time', 'presence_we_fermeture', 'Présence week-end · fermeture au plus tôt', []),
+    'fermeture': ('time', 'presence_fermeture', 'Présence semaine · fermeture au plus tôt', []),
+    'valid': ('binary_sensor', 'presence_horaires_valides', 'Horaires valides', []),
+}

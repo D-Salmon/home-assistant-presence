@@ -1,0 +1,86 @@
+title: Simulation de présence
+views:
+  - title: Éclairage
+    path: eclairage
+    cards:
+      - type: entities
+        title: Simulation de présence
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: Réglages généraux
+          - entity: switch.simulation_presence
+            name: Activer la simulation
+          - type: conditional
+            conditions:
+              - entity: binary_sensor.presence_horaires_valides
+                state: "off"
+            row:
+              entity: binary_sensor.presence_horaires_valides
+              icon: mdi:alert
+              name: Horaires incompatibles · simulation suspendue
+          - entity: select.presence_marge
+            name: Marge aléatoire des horaires (min)
+          - type: section
+            label: Cuisine
+          - entity: time.presence_sem_debut
+            name: Semaine · allumer à
+          - entity: time.presence_sem_fin
+            name: Semaine · éteindre à
+          - entity: time.presence_we_debut
+            name: Week-end · allumer à
+          - entity: time.presence_we_fin
+            name: Week-end · éteindre à
+          - entity: time.presence_repas
+            name: Soir · éclairage continu de
+          - entity: time.presence_apres
+            name: Soir · jusqu’à
+          - type: section
+            label: Éclairage du soir · cuisine, bureau et couloir
+          - entity: time.presence_debut
+            name: Début au plus tôt
+          - entity: switch.presence_avant_crepuscule
+            name: Démarrer même avant le coucher du soleil
+          - entity: time.presence_fin
+            name: Extinction générale
+          - entity: select.presence_intervalle
+            name: Intervalle entre les changements (min)
+          - type: section
+            label: Chambres · 0 à 2 allumées à la fois
+          - entity: select.presence_chambres_matin
+            name: Matin · durée après ouverture (min)
+          - entity: select.presence_chambres_soir
+            name: Soir · durée minimale avant fermeture (min)
+          - entity: select.presence_chambres_pas
+            name: Intervalle entre les changements (min)
+  - title: Volets
+    path: volets
+    cards:
+      - type: entities
+        title: Simulation de présence
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: Réglages généraux
+          - entity: switch.simulation_presence
+            name: Activer la simulation
+          - type: conditional
+            conditions:
+              - entity: binary_sensor.presence_horaires_valides
+                state: "off"
+            row:
+              entity: binary_sensor.presence_horaires_valides
+              icon: mdi:alert
+              name: Horaires incompatibles · simulation suspendue
+          - entity: select.presence_marge
+            name: Marge aléatoire des horaires (min)
+          - type: section
+            label: Volets
+          - entity: time.presence_sem_volets
+            name: Semaine · ouverture au plus tôt
+          - entity: time.presence_we_volets
+            name: Week-end · ouverture au plus tôt
+          - entity: time.presence_fermeture
+            name: Semaine · fermeture au plus tôt
+          - entity: time.presence_we_fermeture
+            name: Week-end · fermeture au plus tôt

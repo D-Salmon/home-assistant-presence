@@ -1,0 +1,16 @@
+{
+  "domain": "simulation_presence",
+  "name": "Simulation de présence",
+  "version": "1.0.0",
+  "codeowners": [
+    "@D-Salmon"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/D-Salmon/home-assistant-presence",
+  "issue_tracker": "https://github.com/D-Salmon/home-assistant-presence/issues",
+  "iot_class": "calculated",
+  "integration_type": "helper",
+  "dependencies": [
+    "sun"
+  ]
+}

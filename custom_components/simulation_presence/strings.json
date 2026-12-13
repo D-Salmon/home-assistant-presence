@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Presence simulation",
+        "description": "Select six separate lights and one or more shutters or a group. Simulation starts disabled.",
+        "data": {
+          "cuisine": "Kitchen",
+          "bureau": "Office",
+          "couloir": "Hall",
+          "chambre_1": "Bedroom 1",
+          "chambre_2": "Bedroom 2",
+          "chambre_3": "Bedroom 3",
+          "volets": "Shutter group"
+        }
+      },
+      "reconfigure": {
+        "title": "Presence simulation",
+        "description": "Select six separate lights and one or more shutters or a group. Simulation starts disabled.",
+        "data": {
+          "cuisine": "Kitchen",
+          "bureau": "Office",
+          "couloir": "Hall",
+          "chambre_1": "Bedroom 1",
+          "chambre_2": "Bedroom 2",
+          "chambre_3": "Bedroom 3",
+          "volets": "Shutter group"
+        }
+      }
+    },
+    "error": {
+      "duplicate": "Choose six distinct lights."
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured.",
+      "reconfigure_successful": "Devices updated."
+    }
+  }
+}

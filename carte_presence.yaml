@@ -1,0 +1,106 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: Simulation de présence
+    show_header_toggle: false
+    entities:
+      - type: section
+        label: Réglages généraux
+      - entity: switch.simulation_presence
+        name: Activer la simulation
+      - type: conditional
+        conditions:
+          - entity: binary_sensor.presence_horaires_valides
+            state: "off"
+        row:
+          entity: binary_sensor.presence_horaires_valides
+          icon: mdi:alert
+          name: Horaires incompatibles · simulation suspendue
+      - entity: select.presence_marge
+        name: Marge aléatoire des horaires (min)
+  - type: horizontal-stack
+    cards:
+      - type: button
+        name: Éclairage
+        icon: mdi:lightbulb-group
+        icon_height: 26px
+        tap_action:
+          action: perform-action
+          perform_action: select.select_option
+          target:
+            entity_id: select.presence_onglet
+          data:
+            option: Éclairage
+      - type: button
+        name: Volets
+        icon: mdi:window-shutter
+        icon_height: 26px
+        tap_action:
+          action: perform-action
+          perform_action: select.select_option
+          target:
+            entity_id: select.presence_onglet
+          data:
+            option: Volets
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: select.presence_onglet
+        state: Éclairage
+    card:
+      type: entities
+      show_header_toggle: false
+      entities:
+        - type: section
+          label: Cuisine
+        - entity: time.presence_sem_debut
+          name: Semaine · allumer à
+        - entity: time.presence_sem_fin
+          name: Semaine · éteindre à
+        - entity: time.presence_we_debut
+          name: Week-end · allumer à
+        - entity: time.presence_we_fin
+          name: Week-end · éteindre à
+        - entity: time.presence_repas
+          name: Soir · éclairage continu de
+        - entity: time.presence_apres
+          name: Soir · jusqu’à
+        - type: section
+          label: Éclairage du soir · cuisine, bureau et couloir
+        - entity: time.presence_debut
+          name: Début au plus tôt
+        - entity: switch.presence_avant_crepuscule
+          name: Démarrer même avant le coucher du soleil
+        - entity: time.presence_fin
+          name: Extinction générale
+        - entity: select.presence_intervalle
+          name: Intervalle entre les changements (min)
+        - type: section
+          label: Chambres · 0 à 2 allumées à la fois
+        - entity: select.presence_chambres_matin
+          name: Matin · durée après ouverture (min)
+        - entity: select.presence_chambres_soir
+          name: Soir · durée minimale avant fermeture (min)
+        - entity: select.presence_chambres_pas
+          name: Intervalle entre les changements (min)
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: select.presence_onglet
+        state: Volets
+    card:
+      type: entities
+      show_header_toggle: false
+      entities:
+        - type: section
+          label: Volets
+        - entity: time.presence_sem_volets
+          name: Semaine · ouverture au plus tôt
+        - entity: time.presence_we_volets
+          name: Week-end · ouverture au plus tôt
+        - entity: time.presence_fermeture
+          name: Semaine · fermeture au plus tôt
+        - entity: time.presence_we_fermeture
+          name: Week-end · fermeture au plus tôt
+
+
