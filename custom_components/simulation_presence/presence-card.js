@@ -105,9 +105,9 @@ class PresenceCard extends HTMLElement {
         dialog details{padding:10px 0;border-top:1px solid var(--line)}
         dialog summary{cursor:pointer;font-weight:600}
         dialog details label{display:flex;justify-content:start;overflow-wrap:anywhere;gap:10px}
-        dialog details input{appearance:auto!important;width:20px!important;height:20px!important}
-        dialog details input::before{display:none!important}
-        dialog input[type=search]{width:100%;padding:10px;border:1px solid var(--edge);background:var(--field);border-radius:8px;margin:10px 0}
+        dialog details input[type=checkbox]{flex-shrink:0;appearance:auto!important;width:20px!important;height:20px!important}
+        dialog details input[type=checkbox]::before{display:none!important}
+        dialog input[type=search]{display:block;width:100%;height:42px;font:inherit;color:inherit;padding:10px;border:1px solid var(--edge);background:var(--field);border-radius:8px;margin:10px 0}
         dialog [hidden]{display:none!important}
         #recipients{font-weight:500;color:var(--ink)}
       </style>
@@ -273,7 +273,8 @@ class PresenceCard extends HTMLElement {
       flash_lights:"Lumières de l’alerte"};
     const read={};
     const states=this.ha.states;
-    const title=id=>states[id]?.attributes.friendly_name||id;
+    const title=id=>states[id]?.attributes.friendly_name || this.ha.entities?.[id]?.name || id;
+    const captionFor=id=>title(id)===id?id:title(id)+" · "+id;
     const items=Object.keys(states).filter(id=>!states[id].attributes.simulation_presence_key)
       .sort((a,b)=>title(a).localeCompare(title(b),"fr"));
     for(const field of step.data_schema){
@@ -290,7 +291,7 @@ class PresenceCard extends HTMLElement {
         select.required=true;
         select.append(new Option("Sélectionner une entité",""));
         if(initial&&!ids.includes(initial))ids.unshift(initial);
-        for(const id of ids) select.append(new Option(title(id)+" · "+id,id));
+        for(const id of ids) select.append(new Option(captionFor(id),id));
         select.value=initial||"";
         label.append(caption,select);
         inputs.append(label);
@@ -299,12 +300,13 @@ class PresenceCard extends HTMLElement {
       }
       const selected=new Set(initial||[]);
       const details=document.createElement("details"), summary=document.createElement("summary");
-      const refresh=()=>{summary.textContent=names[key]+" · "+selected.size+" sélection(s)";};
+      const refresh=()=>{summary.textContent=names[key]+" · "+selected.size+(selected.size>1?" sélections":" sélection");};
       refresh();
       const search=document.createElement("input");
       search.type="search";
       search.placeholder="Rechercher par nom ou identifiant";
       search.setAttribute("aria-label","Rechercher · "+names[key]);
+      search.onkeydown=e=>{if(e.key==="Enter")e.preventDefault();};
       details.append(summary,search);
       const rows=[];
       for(const id of new Set([...selected,...ids])){
@@ -312,7 +314,7 @@ class PresenceCard extends HTMLElement {
         check.type="checkbox";
         check.checked=selected.has(id);
         check.onchange=()=>{if(check.checked)selected.add(id);else selected.delete(id);refresh();};
-        label.append(check,title(id)+" · "+id);
+        label.append(check,captionFor(id));
         details.append(label);
         rows.push(label);
       }

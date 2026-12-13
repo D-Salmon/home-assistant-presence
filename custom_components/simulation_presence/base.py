@@ -2,7 +2,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 
 ICONS = {
     "simulation_presence": "mdi:home-clock",
