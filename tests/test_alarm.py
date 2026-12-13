@@ -36,7 +36,7 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.alarm.reconcile())
         await self.alarm.reconcile()
         self.assertEqual(len(self.timers),1)
-        self.command.assert_awaited_once_with("light","turn_on",{"entity_id":["light."+k for k in "abcdefg"]},blocking=True)
+        self.command.assert_awaited_once_with("light","turn_on",{"entity_id":["light.a", "light.g"]},blocking=True)
         delay,callback=self.timers.pop()
         self.assertEqual(delay,1)
         await callback(None)
@@ -47,11 +47,11 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await self.alarm.reconcile())
         self.assertFalse(self.timers)
         self.restore.assert_awaited_once()
-        self.assertEqual([x.state for x in self.restore.await_args.args[1]],["on"]+["off"]*6)
+        self.assertEqual([x.state for x in self.restore.await_args.args[1]],["on", "off"])
         await late(None)
         self.assertEqual(self.command.await_count,2)
 
-    async def test_no_extra_lights(self):
+    async def test_empty_or_missing_selection_uses_six(self):
         for extra in (None, []):
             self.rt.entry.data.pop("flash_lights", None)
             if extra is not None:
