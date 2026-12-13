@@ -102,3 +102,15 @@ views:
             name: Durée éteinte (s)
           - entity: switch.presence_restaurer
             name: Restaurer les lumières après l’alerte
+
+  - title: Détecteurs
+    path: detecteurs
+    cards:
+      - type: entities
+        title: Détecteurs
+        show_header_toggle: false
+        entities:
+          - entity: select.presence_detecteurs
+            name: Détecteurs supplémentaires
+          - entity: select.presence_delai_detecteurs
+            name: Délai avant alarme (s)

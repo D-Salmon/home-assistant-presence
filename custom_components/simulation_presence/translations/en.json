@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Presence simulation",
-        "description": "Select six separate lights or dedicated lighting switches and one or more shutters or a group. Simulation starts disabled. Only selected lights flash. Leave the list empty to use the six simulation lights. Flashing is disabled by default.",
+        "description": "Select six separate lights or dedicated lighting switches and one or more shutters or a group. Simulation starts disabled. Only selected lights flash. Leave the list empty to use the six simulation lights. Flashing is disabled by default.Each sensor list is independent. Empty lists do not trigger the alarm.",
         "data": {
           "cuisine": "Kitchen",
           "bureau": "Office",
@@ -13,12 +13,15 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
-          "flash_lights": "Alarm lights"
+          "flash_lights": "Alarm lights",
+          "sensors_night": "Night sensors",
+          "sensors_away": "Away sensors",
+          "phone": "Mobile notification target"
         }
       },
       "reconfigure": {
         "title": "Presence simulation",
-        "description": "Select six separate lights or dedicated lighting switches and one or more shutters or a group. Simulation starts disabled. Only selected lights flash. Leave the list empty to use the six simulation lights. Flashing is disabled by default.",
+        "description": "Select six separate lights or dedicated lighting switches and one or more shutters or a group. Simulation starts disabled. Only selected lights flash. Leave the list empty to use the six simulation lights. Flashing is disabled by default.Each sensor list is independent. Empty lists do not trigger the alarm.",
         "data": {
           "cuisine": "Kitchen",
           "bureau": "Office",
@@ -28,7 +31,10 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
-          "flash_lights": "Alarm lights"
+          "flash_lights": "Alarm lights",
+          "sensors_night": "Night sensors",
+          "sensors_away": "Away sensors",
+          "phone": "Mobile notification target"
         }
       }
     },

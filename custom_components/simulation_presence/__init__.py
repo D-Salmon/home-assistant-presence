@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.helpers.event import async_track_time_change, async_track_state_change_event, async_call_later
 from homeassistant.helpers.state import async_reproduce_state
 from .alarm import Alarm
+from .detectors import Detectors
 from homeassistant.util import dt
 from .planner import DEFAULTS, schedule, valid
 
@@ -31,17 +32,21 @@ async def async_setup_entry(hass, entry):
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     runtime.cancel = async_track_time_change(hass, runtime.tick, second=0)
     runtime.unsub = async_track_state_change_event(hass, [runtime.alarm.panel], runtime.tick)
+    runtime.unsub_detectors = async_track_state_change_event(
+        hass, runtime.detectors.watch, runtime.detectors.event)
     await runtime.tick()
     return True
 
 async def async_unload_entry(hass, entry):
     rt = entry.runtime_data
     rt.stopped = True
+    rt.detectors.cancel()
     async with rt.lock:
         await rt.alarm.finish()
         if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
             rt.cancel()
             rt.unsub()
+            rt.unsub_detectors()
             return True
         rt.stopped = False
         return False
@@ -55,14 +60,17 @@ class Runtime:
         self.stopped = False
         self.entities = {}
         self.alarm = Alarm(self, async_call_later, async_reproduce_state)
+        self.detectors = Detectors(self, async_call_later)
 
     async def change(self, key, value):
+        if key in ("detectors", "detector_delay") and self.settings[key] != value:
+            self.detectors.cancel()
         self.settings[key] = value
         self.hass.config_entries.async_update_entry(self.entry, options=dict(self.settings))
         for name in (key, "valid"):
             if name in self.entities:
                 self.entities[name].async_write_ha_state()
-        if key != "onglet":
+        if key not in ("onglet", "detectors", "detector_delay"):
             await self.tick()
 
     def state(self, key):

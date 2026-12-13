@@ -2,10 +2,12 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.2.3"
+VERSION = "1.3.0"
 
 ICONS = {
     "simulation_presence": "mdi:home-clock",
+    "detectors": "mdi:motion-sensor",
+    "detector_delay": "mdi:timer-outline",
     "test": "mdi:lightbulb-alert",
     "alerte": "mdi:alarm-light",
     "restaurer": "mdi:restore",
@@ -47,6 +49,11 @@ class Setting:
         attrs = {"simulation_presence_key": self.key}
         if self.key == "simulation_presence":
             attrs["presence_entry_id"] = self.rt.entry.entry_id
+        if self.key == "detectors":
+            detectors = self.rt.detectors
+            attrs.update(night_count=len(detectors.groups["night"]),
+                         away_count=len(detectors.groups["away"]),
+                         panel=detectors.panel, last_detection=detectors.last)
         if self.key == "test":
             attrs["explicit_lights"] = len(set(self.rt.entry.data.get("flash_lights") or []))
             attrs["test_active"] = self.rt.alarm.testing

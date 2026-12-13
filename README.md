@@ -4,7 +4,7 @@
 
 [Dernière version stable](https://github.com/D-Salmon/home-assistant-presence/releases/latest)
 
-Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose trois onglets, **Éclairage**, **Volets** et **Alarme**. La simulation est désactivée à la première installation.
+Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose quatre onglets, **Éclairage**, **Volets**, **Alarme** et **Détecteurs**. La simulation est désactivée à la première installation.
 
 ## Installation avec HACS
 
@@ -18,7 +18,7 @@ Cette intégration locale pilote six lumières et un ou plusieurs volets. La car
 2. Copiez le dossier `custom_components/simulation_presence` dans `/config/custom_components/`. Vérifiez la présence de `/config/custom_components/simulation_presence/manifest.json`.
 3. Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Simulation de présence**. Si elle n’apparaît pas, actualisez la page.
 4. Choisissez six entités distinctes de type `light` ou `switch` (uniquement des interrupteurs qui pilotent un éclairage) pour la cuisine, le bureau, le couloir et les trois chambres. Sélectionnez les volets de type `cover` individuellement ou leur groupe. Évitez les groupes qui se chevauchent et excluez les portes de garage. Utilisez des volets avec retour d’état. Les administrateurs peuvent ensuite utiliser **Reconfigurer** en bas de la carte ou **⋮ → Reconfigurer** dans la fiche de l’intégration. Dépliez **Lumières de l’alerte** pour choisir les éclairages du test et de l’alarme. Les horaires sont conservés.
-5. Actualisez la page après le redémarrage. Dans le tableau de bord, choisissez **Modifier → Ajouter une carte**, recherchez **Simulation de présence**, sélectionnez la carte puis enregistrez. Aucune ressource à déclarer et aucun YAML à copier. Les trois onglets sont indépendants sur chaque écran.
+5. Actualisez la page après le redémarrage. Dans le tableau de bord, choisissez **Modifier → Ajouter une carte**, recherchez **Simulation de présence**, sélectionnez la carte puis enregistrez. Aucune ressource à déclarer et aucun YAML à copier. Les quatre onglets sont indépendants sur chaque écran.
 6. Si la carte manque, rechargez la page sans cache et vérifiez que l’intégration est configurée. Réglez les horaires avant d’activer la simulation.
 
 Les anciennes cartes restent compatibles. Pour remplacer une carte YAML existante, ajoutez la nouvelle puis retirez l’ancienne après vérification. Les fichiers [carte_presence.yaml](carte_presence.yaml) et [tableau_presence.yaml](tableau_presence.yaml) restent disponibles en option.
@@ -42,11 +42,23 @@ Ouvrez **Alarme → Tester les lumières · 6 s**. Les lumières sélectionnées
 
 Dans la fiche de l’intégration, ouvrez **⋮ → Reconfigurer** pour choisir la centrale et les éclairages de l’alerte. La centrale proposée est `alarm_control_panel.somfy_home_alarm_maison`. Dans **Lumières de l’alerte**, sélectionnez toutes les lumières à faire clignoter. Seules celles de cette liste participent à l’alerte. Si la liste est vide, les six lumières de la simulation sont utilisées. Après une mise à jour depuis la version 1.1.1, vérifiez votre sélection. Pour une mise à jour depuis la version 1.0, remplacez aussi la carte et redémarrez Home Assistant.
 
-Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. L’intégration ne commande jamais l’alarme.
+Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. Seul le mode **Actif · Somfy** des détecteurs peut demander un déclenchement réel. L’intégration n’arme et ne désarme jamais la centrale.
 
 L’onglet **Alarme** active le clignotement indépendamment de la simulation. Par défaut, il est désactivé. Lors du déclenchement, la simulation se suspend. Les lampes disponibles alternent ensemble, une seconde allumées et une seconde éteintes par défaut. Les délais réels dépendent des appareils. Sélectionnez des éclairages adaptés et évitez le clignotement en présence de personnes photosensibles.
 
 À la sortie de cet état, y compris si la centrale devient indisponible, le clignotement s’arrête. La restauration tente de rétablir les états précédents si elle est activée. La simulation reprend ensuite selon l’horaire si son interrupteur est actif. Sans restauration, les lampes restent dans leur dernier état jusqu’à la prochaine commande. La capture des états est en mémoire et ne survit pas à un redémarrage durant l’alerte.
+
+## Détecteurs supplémentaires
+
+Les détecteurs sont désactivés à l’installation et à la mise à jour depuis la version 1.2.3. Ce réglage est indépendant de la simulation et de l’alerte lumineuse.
+
+1. Dans **Détecteurs**, choisissez **Nuit → Modifier** ou **Absence → Modifier** avec un compte administrateur. Les deux listes acceptent des entités `binary_sensor`, dont les capteurs Zigbee remontés par Home Assistant. Choisissez uniquement les entités correspondant à la détection, pas celles de batterie ou de connectivité. Une liste vide ne déclenche rien. Un capteur peut figurer dans les deux listes.
+2. Choisissez éventuellement un téléphone enregistré via l’application Companion (action `notify.mobile_app_…`). Enregistrez avec **Valider**. Dans les cartes YAML facultatives, utilisez **Reconfigurer** sur la fiche de l’intégration pour modifier les listes.
+3. Réglez le délai de 0 à 60 secondes (10 secondes par défaut). Centrale désarmée, choisissez **Test nuit**, puis **Test absence**. Faites passer un capteur de repos à actif. Après le délai, la carte indique son nom et le téléphone choisi reçoit un message de test. Ces modes ne déclenchent pas la sirène.
+4. **Actif · Somfy** autorise une demande réelle de déclenchement. Quand la centrale indique `armed_night`, seule la liste Nuit est active. Quand elle indique `armed_away`, seule la liste Absence est active. Les autres états ne déclenchent rien. Seul un passage de `off` à `on` lance le délai. Un capteur déjà actif à l’armement ne déclenche rien tant qu’il ne revient pas au repos puis à l’état actif.
+5. Le premier événement démarre le délai. Le retour du capteur au repos ne l’annule pas. Le désarmement, un changement de mode, la modification du délai ou un redémarrage annulent la demande en attente. Aucun événement n’est rejoué après redémarrage. Après envoi, les demandes répétées sont bloquées 30 secondes tant que le mode reste inchangé.
+
+La commande [alarm_trigger](https://www.home-assistant.io/integrations/alarm_control_panel/) dépend du support par la centrale, de la connexion et de la disponibilité de Home Assistant. Le message « Déclenchement demandé » ne confirme pas que la sirène a retenti. L’alerte lumineuse dépend du retour d’état `triggered`. Ce complément ne remplace pas les détecteurs natifs de la centrale.
 
 ## Vérification
 

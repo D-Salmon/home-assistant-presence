@@ -20,16 +20,18 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _form(self, step, data, entry=None):
         errors = {}
         if data:
-            if len({v for k,v in data.items() if k not in ("volets", "alarme", "flash_lights")}) != 6 or not data["volets"]:
+            if len({data[k] for k in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")}) != 6 or not data["volets"]:
                 errors["base"] = "duplicate"
             elif entry:
-                data.setdefault("flash_lights", [])
+                for key in ("flash_lights","sensors_night","sensors_away"):
+                    data.setdefault(key, [])
+                data.setdefault("phone", "none")
                 return self.async_update_reload_and_abort(entry, data_updates=data)
             else:
                 return self.async_create_entry(title="Simulation de présence", data=data)
         registry = er.async_get(self.hass)
         excluded = [item.entity_id for item in registry.entities.values()
-                    if item.platform == DOMAIN and item.entity_id.startswith("switch.")]
+                    if item.platform == DOMAIN]
 
         def lighting(multiple=False):
             return EntitySelector(EntitySelectorConfig(
@@ -45,11 +47,24 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
             required(key): lighting()
             for key in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")
         })
+        phones = {"none": "Aucun / None"}
+        for service in self.hass.services.async_services().get("notify", {}):
+            if service.startswith("mobile_app_"):
+                phones[service] = service.removeprefix("mobile_app_").replace("_", " ")
+        if entry and (saved := entry.data.get("phone")) and saved not in phones:
+            phones[saved] = saved
+        def sensors(key):
+            return vol.Optional(key, default=list(entry.data.get(key, [])) if entry else [])
         schema = schema.extend({
             required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
             vol.Required("alarme", default=entry.data.get("alarme", DEFAULT_PANEL) if entry else DEFAULT_PANEL): EntitySelector(
                 EntitySelectorConfig(domain="alarm_control_panel")),
-            vol.Optional("flash_lights"): lighting(multiple=True),
+            sensors("flash_lights"): lighting(multiple=True),
+            sensors("sensors_night"): EntitySelector(EntitySelectorConfig(
+                domain="binary_sensor", exclude_entities=excluded, multiple=True)),
+            sensors("sensors_away"): EntitySelector(EntitySelectorConfig(
+                domain="binary_sensor", exclude_entities=excluded, multiple=True)),
+            vol.Optional("phone", default=entry.data.get("phone", "none") if entry else "none"): vol.In(phones),
         })
         return self.async_show_form(step_id=step, errors=errors,
             data_schema=self.add_suggested_values_to_schema(schema, data or (entry.data if entry else {})))

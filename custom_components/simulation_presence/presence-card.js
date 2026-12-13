@@ -12,7 +12,8 @@ const pages = [
   ["Volets", ["Semaine", ["sem_volets","Ouverture au plus tôt"], ["fermeture","Fermeture au plus tôt"]],
     ["Week-end", ["we_volets","Ouverture au plus tôt"], ["we_fermeture","Fermeture au plus tôt"]]],
   ["Alarme", ["Alerte lumineuse", ["alerte","Clignoter en cas d’alarme"], ["duree_on","Durée allumée"],
-    ["duree_off","Durée éteinte"], ["restaurer","Restaurer les lumières après l’alerte"]]]
+    ["duree_off","Durée éteinte"], ["restaurer","Restaurer les lumières après l’alerte"]]],
+  ["Détecteurs", ["Détection supplémentaire", ["detectors","Fonctionnement"], ["detector_delay","Délai avant alarme"]]]
 ];
 
 class PresenceCard extends HTMLElement {
@@ -61,7 +62,8 @@ class PresenceCard extends HTMLElement {
         button{justify-content:center;gap:6px;min-height:44px;font-weight:600;border-radius:10px;border:1px solid transparent;flex:1;padding:8px 3px}
         nav button:first-child{--accent:#925000;color:var(--amber);background:var(--gold)}
         nav button:nth-child(2){--accent:#25529e;color:var(--blue);background:var(--sky)}
-        nav button:last-child{--accent:#aa2943;color:var(--red);background:var(--rose)}
+        nav button:last-child{--accent:#5836a2;color:var(--violet);background:var(--lilac)}
+        nav button:nth-child(3){--accent:#aa2943;color:var(--red);background:var(--rose)}
         nav button[aria-pressed=true]{color:white;background:var(--accent);box-shadow:0 2px 4px #07182e20}
         h3{gap:9px;font-size:15px;font-weight:650;margin:10px 0 2px;padding:9px 11px;border-radius:8px;color:var(--blue);background:var(--sky)}
         h3[data-tone=kitchen]{color:var(--amber);background:var(--gold)}
@@ -86,6 +88,14 @@ class PresenceCard extends HTMLElement {
         :disabled{opacity:.55;cursor:default}
         p{font-size:14px;margin:12px 0 0}
         [role=alert]:not(:empty){background:var(--rose);color:var(--red);padding:10px;margin:8px 16px;border-radius:8px}
+        #panel select[data-key=detectors]{width:165px;max-width:60%}
+        .sensors{padding:10px;width:100%;margin-top:10px;background:var(--lilac);color:var(--violet);text-align:left;overflow-wrap:anywhere}
+        @container(max-width:560px){
+          nav button{flex-direction:column;gap:3px;font-size:13px;min-width:0}
+        }
+        @container(max-width:358px){
+          nav{display:grid;grid-template-columns:1fr 1fr}
+        }
         @container(max-width:390px){
           nav button{flex-direction:column;gap:3px;font-size:13px}
           header{flex-wrap:wrap;padding:12px;gap:6px}
@@ -126,7 +136,7 @@ class PresenceCard extends HTMLElement {
     this.tabs = pages.map(([title],i)=>{
       const button = document.createElement("button");
       const icon=document.createElement("ha-icon");
-      icon.setAttribute("icon",["mdi:lightbulb-group","mdi:window-shutter","mdi:alarm-light"][i]);
+      icon.setAttribute("icon",["mdi:lightbulb-group","mdi:window-shutter","mdi:alarm-light","mdi:motion-sensor"][i]);
       icon.setAttribute("aria-hidden","true");
       button.append(icon,title);
       button.onclick = ()=>{this.page=i;this.build();this.sync();};
@@ -146,10 +156,11 @@ class PresenceCard extends HTMLElement {
     const row=(parent,key,label)=>{
       const l=document.createElement("label");
       const toggle=["simulation_presence","avant_crepuscule","alerte","restaurer"].includes(key);
-      const choice=["marge","intervalle","chambres_matin","chambres_soir","chambres_pas","duree_on","duree_off"].includes(key);
+      const choice=["marge","intervalle","chambres_matin","chambres_soir","chambres_pas","duree_on","duree_off","detectors","detector_delay"].includes(key);
       const ctrl=document.createElement(choice?"select":"input");
       if(!choice) ctrl.type=toggle?"checkbox":"time";
       if(toggle && this.page!==2) ctrl.setAttribute("role","switch");
+      ctrl.dataset.key=key;
       ctrl.disabled=true;
       ctrl.onchange=()=>this.send(key,ctrl);
       l.append(label,ctrl);
@@ -163,7 +174,7 @@ class PresenceCard extends HTMLElement {
       const [tone,symbol]={
         sem_debut:["kitchen","silverware-fork-knife"],debut:["evening","weather-night"],
         chambres_matin:["room","bed"],sem_volets:["week","calendar-week"],
-        we_volets:["week","calendar-weekend"],alerte:["alarm","alarm-light"]
+        we_volets:["week","calendar-weekend"],alerte:["alarm","alarm-light"],detectors:["room","motion-sensor"]
       }[rows[0][0]];
       heading.dataset.tone=tone;
       const icon=document.createElement("ha-icon");
@@ -172,6 +183,22 @@ class PresenceCard extends HTMLElement {
       heading.append(icon,title);
       panel.append(heading);
       for(const [key,label] of rows) row(panel,key,label);
+    }
+    if(this.page===3){
+      for(const [key,title] of [["sensors_night","Nuit"],["sensors_away","Absence"]]){
+        const b=document.createElement("button");
+        b.id=key;
+        b.className="sensors";
+        b.textContent=title;
+        b.onclick=()=>this.configure(key);
+        panel.append(b);
+      }
+      const note=document.createElement("p");
+      note.textContent="Liste vide : aucune détection dans ce mode. Les tests fonctionnent centrale désarmée, sans sirène. En mode Actif · Somfy, seule la liste correspondant à l’armement réel déclenche une demande d’alarme.";
+      const result=document.createElement("p");
+      result.id="detector_result";
+      result.setAttribute("aria-live","polite");
+      panel.append(note,result);
     }
     if(this.page===2){
       const test=document.createElement("button");
@@ -188,7 +215,7 @@ class PresenceCard extends HTMLElement {
   set hass(hass){
     this.ha=hass;
     if(!this.ids.size || [...this.ids].some(([k,id])=>hass.states[id]?.attributes.simulation_presence_key!==k)
-       || this.ids.size<26){
+       || this.ids.size<28){
       this.ids.clear();
       for(const state of Object.values(hass.states)){
         const key=state.attributes.simulation_presence_key;
@@ -210,19 +237,31 @@ class PresenceCard extends HTMLElement {
       get("valid")?.state==="off"?"Horaires incompatibles · simulation suspendue":"";
     for(const [k,ctrl] of this.controls){
       const s=get(k);
-      ctrl.disabled=!s || ["unavailable","unknown"].includes(s.state);
+      ctrl.disabled=(this.page===3 && ["detectors","detector_delay"].includes(k) && !this.ha.user?.is_admin) || !s || ["unavailable","unknown"].includes(s.state);
       if(ctrl.disabled) continue;
       if(ctrl.type==="checkbox") ctrl.checked=s.state==="on";
       else if(ctrl.tagName==="SELECT"){
         const opts=s.attributes.options||[];
         if(ctrl.dataset.list!==opts.join(",")){
           ctrl.dataset.list=opts.join(",");
-          ctrl.replaceChildren(...opts.map(v=>new Option(String(v).replace(".",",")+(k.startsWith("duree_")?" s":" min"),v)));
+          ctrl.replaceChildren(...opts.map(v=>new Option(k==="detectors"?v:String(v).replace(".",",")+(k.startsWith("duree_")||k==="detector_delay"?" s":" min"),v)));
         }
         ctrl.value=s.state;
       }else if(this.shadowRoot.activeElement!==ctrl) ctrl.value=s.state.slice(0,5);
     }
     this.el("configure").hidden=!(this.ha.user?.is_admin && get("simulation_presence")?.attributes.presence_entry_id);
+    if(this.page===3){
+      const attrs=get("detectors")?.attributes||{};
+      for(const [mode,title] of [["night","Nuit"],["away","Absence"]]){
+        const b=this.el("sensors_"+mode);
+        const count=attrs[mode+"_count"]||0;
+        b.disabled=this.el("configure").hidden;
+        b.textContent=title+" · "+count+" détecteur"+(count>1?"s":"")+(b.disabled?"":" · Modifier");
+      }
+      const state=this.ha.states[attrs.panel]?.state;
+      const label={armed_away:"Absence",armed_night:"Nuit",disarmed:"Désarmée",triggered:"Alarme déclenchée"}[state];
+      this.el("detector_result").textContent="Centrale : "+(label||"hors des modes surveillés")+(attrs.last_detection?" — "+attrs.last_detection:"");
+    }
     const test=this.el("test");
     if(test){
       const s=get("test");
@@ -243,10 +282,10 @@ class PresenceCard extends HTMLElement {
     this.flow=null;
     this.ha.callApi("DELETE",path).catch(()=>{});
   }
-  async configure(){
+  async configure(focusKey=null){
     const ha=this.ha;
     const entry_id=ha.states[this.ids.get("simulation_presence")]?.attributes.presence_entry_id;
-    if(!ha.user?.is_admin || !entry_id || this.flow) return;
+    if(!ha.user?.is_admin || !entry_id || this.flow || this.el("configure").disabled) return;
     const trigger=this.el("configure"), dialog=this.el("settings");
     const api="config/config_entries/flow";
     const headers={"HA-Frontend-Base":location.origin};
@@ -257,7 +296,7 @@ class PresenceCard extends HTMLElement {
       if(step.type!=="form" || step.step_id!=="reconfigure") throw Error("Reconfiguration indisponible.");
       this.flow=api+"/"+step.flow_id;
       if(!this.isConnected){this.cancelFlow();return;}
-      this.renderSettings(step);
+      this.renderSettings(step,focusKey);
       this.el("message").textContent="";
       dialog.showModal();
     }catch(err){
@@ -265,12 +304,13 @@ class PresenceCard extends HTMLElement {
       this.el("error").textContent=err.message||"Impossible de charger les équipements.";
     }finally{trigger.disabled=false;}
   }
-  renderSettings(step){
+  renderSettings(step,focusKey=null){
     const inputs=this.el("inputs"), dialog=this.el("settings"), form=this.el("form");
     inputs.replaceChildren();
     const names={cuisine:"Cuisine",bureau:"Bureau",couloir:"Couloir",chambre_1:"Chambre 1",
       chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
-      flash_lights:"Lumières de l’alerte"};
+      flash_lights:"Lumières de l’alerte",sensors_night:"Détecteurs nuit",
+      sensors_away:"Détecteurs absence",phone:"Téléphone à notifier"};
     const read={};
     const states=this.ha.states;
     const title=id=>states[id]?.attributes.friendly_name || this.ha.entities?.[id]?.name || id;
@@ -281,9 +321,22 @@ class PresenceCard extends HTMLElement {
       const key=field.name;
       if(!names[key]) throw Error("Mettez à jour la carte avant de reconfigurer.");
       const initial=field.description?.suggested_value ?? field.suggested_value ?? field.default;
-      const domains=key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
+      const sensor=key.startsWith("sensors_");
+      if(key==="phone"){
+        const label=document.createElement("label"),select=document.createElement("select");
+        const phones=Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_"));
+        if(initial && initial!=="none" && !phones.includes(initial))phones.push(initial);
+        select.append(new Option("Aucun","none"));
+        for(const name of phones)select.append(new Option(name.slice(11).replaceAll("_"," "),name));
+        select.value=initial||"none";
+        label.append(names[key],select);
+        inputs.append(label);
+        read[key]=()=>select.value;
+        continue;
+      }
+      const domains=sensor?["binary_sensor"]:key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
       const ids=items.filter(id=>domains.includes(id.split(".")[0]));
-      const multiple=key==="volets"||key==="flash_lights";
+      const multiple=sensor||key==="volets"||key==="flash_lights";
       if(!multiple){
         const label=document.createElement("label"), caption=document.createElement("span");
         const select=document.createElement("select");
@@ -308,6 +361,15 @@ class PresenceCard extends HTMLElement {
       search.setAttribute("aria-label","Rechercher · "+names[key]);
       search.onkeydown=e=>{if(e.key==="Enter")e.preventDefault();};
       details.append(summary,search);
+      if(sensor){
+        const hint=document.createElement("p");
+        hint.textContent="Choisissez les capteurs d’ouverture ou de mouvement. Seul un passage de off à on est pris en compte.";
+        details.append(hint);
+        if(key===focusKey){
+          details.open=true;
+          requestAnimationFrame(()=>{if(dialog.open)details.scrollIntoView({block:"start"});});
+        }
+      }
       const rows=[];
       for(const id of new Set([...selected,...ids])){
         const label=document.createElement("label"), check=document.createElement("input");
@@ -327,7 +389,7 @@ class PresenceCard extends HTMLElement {
       }
       read[key]=()=>[...selected];
     }
-    if(Object.keys(read).length!==9) throw Error("Formulaire incomplet. Utilisez la fiche de l’intégration.");
+    if(Object.keys(read).length!==12) throw Error("Formulaire incomplet. Utilisez la fiche de l’intégration.");
     dialog.oncancel=e=>{if(this.saving)e.preventDefault();};
     form.onsubmit=async e=>{
       e.preventDefault();
@@ -355,6 +417,10 @@ class PresenceCard extends HTMLElement {
   async send(key,ctrl){
     const id=this.ids.get(key);
     if(!id) return;
+    if(key==="detectors" && ctrl.value==="Actif · Somfy" &&
+       !window.confirm("Autoriser les détecteurs sélectionnés à déclencher réellement l’alarme Somfy quand la centrale est armée en Nuit ou Absence ?")){
+      this.sync();return;
+    }
     const domain=id.split(".")[0];
     const data={entity_id:id};
     let action="press";
@@ -379,5 +445,5 @@ if(!customElements.get(tag)){
 window.customCards=window.customCards||[];
 if(!window.customCards.some(card=>card.type===tag)){
   window.customCards.push({type:tag,name:"Simulation de présence",preview:true,
-    description:"Éclairage, volets et test lumineux de l’alarme."});
+    description:"Éclairage, volets, alarme et détecteurs."});
 }

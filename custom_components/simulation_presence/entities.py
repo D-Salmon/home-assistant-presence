@@ -1,6 +1,8 @@
 """Description des entités du tableau de bord."""
 DOMAIN = "simulation_presence"
 SETTINGS = {
+    'detectors': ('select', 'presence_detecteurs', 'Détecteurs supplémentaires', ['Désactivés','Test nuit','Test absence','Actif · Somfy']),
+    'detector_delay': ('select', 'presence_delai_detecteurs', 'Délai avant déclenchement (s)', ['0','5','10','15','20','30','45','60']),
     'test': ('button', 'presence_test_alarme', 'Tester les lumières de l’alarme', []),
     'alerte': ('switch', 'presence_alerte', 'Clignotement sur alarme', []),
     'restaurer': ('switch', 'presence_restaurer', 'Restaurer les lumières après alerte', []),
@@ -8,7 +10,7 @@ SETTINGS = {
     'duree_off': ('select', 'presence_duree_off', 'Durée éteinte (s)', ['0.5','1','2','3','5','10']),
     'avant_crepuscule': ('switch', 'presence_avant_crepuscule', 'Autoriser la soirée avant le coucher du soleil', []),
     'simulation_presence': ('switch', 'simulation_presence', 'Simulation de présence', []),
-    'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets', 'Alarme']),
+    'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets', 'Alarme', 'Détecteurs']),
     'chambres_matin': ('select', 'presence_chambres_matin', 'Chambres · Après ouverture (min)', ['30', '10', '15', '20', '45', '60']),
     'chambres_soir': ('select', 'presence_chambres_soir', 'Chambres · Durée minimale avant fermeture (min)', ['30', '10', '15', '20', '45', '60', '90']),
     'chambres_pas': ('select', 'presence_chambres_pas', 'Chambres · Changer toutes les (min)', ['5', '1', '2', '3', '10', '15']),

@@ -1,0 +1,110 @@
+"""Independent night and away sensor lists. No arming or disarming."""
+import logging
+from time import monotonic
+
+_LOG = logging.getLogger(__name__)
+MODES = {"armed_night": "night", "armed_away": "away"}
+TESTS = {"Test nuit": "night", "Test absence": "away"}
+LIVE = "Actif · Somfy"
+
+
+class Detectors:
+    def __init__(self, runtime, later):
+        self.rt = runtime
+        self.later = later
+        self.panel = runtime.alarm.panel
+        self.groups = {mode: set(runtime.entry.data.get("sensors_" + mode, []))
+                       for mode in MODES.values()}
+        self.watch = sorted({self.panel} | self.groups["night"] | self.groups["away"])
+        self.pending = None
+        self.generation = 0
+        self.last = ""
+        self.cooldown = 0
+
+    def refresh(self):
+        if entity := self.rt.entities.get("detectors"):
+            entity.async_write_ha_state()
+
+    def cancel(self):
+        self.generation += 1
+        if self.pending:
+            self.pending()
+            self.pending = None
+            self.last = "Déclenchement annulé"
+        self.refresh()
+
+    def current(self):
+        if self.rt.stopped:
+            return None
+        setting = self.rt.settings["detectors"]
+        panel = self.rt.hass.states.get(self.panel)
+        if not panel:
+            return None
+        if setting in TESTS and panel.state == "disarmed":
+            return TESTS[setting], False
+        if setting == LIVE and panel.state in MODES:
+            return MODES[panel.state], True
+        return None
+
+    async def report(self, text):
+        self.last = text
+        self.refresh()
+        phone = self.rt.entry.data.get("phone", "")
+        if phone.startswith("mobile_app_"):
+            try:
+                await self.rt.hass.services.async_call(
+                    "notify", phone, {"title": "Détecteurs", "message": text}, blocking=True)
+            except Exception:
+                _LOG.exception("Notification mobile non envoyée")
+
+    async def event(self, event):
+        old = event.data.get("old_state")
+        new = event.data.get("new_state")
+        entity = event.data["entity_id"]
+        if self.rt.stopped:
+            return
+        if entity == self.panel:
+            if not old or not new or old.state != new.state:
+                self.cancel()
+                self.cooldown = 0
+            return
+        mode = self.current()
+        if (not mode or not old or not new or old.state != "off" or new.state != "on"
+                or entity not in self.groups[mode[0]] or self.pending
+                or monotonic() < self.cooldown):
+            return
+        label = "Nuit" if mode[0] == "night" else "Absence"
+        source = f"{label} · {new.attributes.get('friendly_name') or entity}"
+        delay = int(self.rt.settings["detector_delay"])
+        token = self.generation
+
+        async def fire(_now):
+            if token != self.generation:
+                return
+            self.pending = None
+            if self.current() != mode:
+                return
+            if not mode[1]:
+                await self.report("Test sans sirène · " + source)
+                return
+            panel = self.rt.hass.states.get(self.panel)
+            if not (int(panel.attributes.get("supported_features") or 0) & 8):
+                await self.report("Commande indisponible · " + source)
+                return
+            self.cooldown = monotonic() + 30
+            try:
+                await self.rt.hass.services.async_call(
+                    "alarm_control_panel", "alarm_trigger",
+                    {"entity_id": self.panel}, blocking=True)
+            except Exception:
+                _LOG.exception("Échec du déclenchement de la centrale")
+                await self.report("Échec de la commande · " + source)
+                return
+            await self.report("Déclenchement demandé · " + source)
+
+        if delay:
+            self.last = f"{source} · délai de {delay} s"
+            self.pending = self.later(self.rt.hass, delay, fire)
+            self.refresh()
+        else:
+            await fire(None)

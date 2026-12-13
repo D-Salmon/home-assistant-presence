@@ -53,6 +53,17 @@ cards:
             entity_id: select.presence_onglet
           data:
             option: Alarme
+      - type: button
+        name: Détecteurs
+        icon: mdi:motion-sensor
+        icon_height: 26px
+        tap_action:
+          action: perform-action
+          perform_action: select.select_option
+          target:
+            entity_id: select.presence_onglet
+          data:
+            option: Détecteurs
   - type: conditional
     conditions:
       - condition: state
@@ -136,3 +147,18 @@ cards:
           name: Durée éteinte (s)
         - entity: switch.presence_restaurer
           name: Restaurer les lumières après l’alerte
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: select.presence_onglet
+        state: Détecteurs
+    card:
+      type: entities
+      title: Détecteurs
+      show_header_toggle: false
+      entities:
+        - entity: select.presence_detecteurs
+          name: Détecteurs supplémentaires
+        - entity: select.presence_delai_detecteurs
+          name: Délai avant alarme (s)
