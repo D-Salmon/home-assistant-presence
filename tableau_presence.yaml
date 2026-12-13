@@ -42,7 +42,9 @@ views:
           - entity: switch.presence_avant_crepuscule
             name: Démarrer même avant le coucher du soleil
           - entity: time.presence_fin
-            name: Extinction générale
+            name: Extinction · semaine
+          - entity: time.presence_fin_weekend
+            name: Extinction · week-end
           - entity: select.presence_intervalle
             name: Intervalle entre les changements (min)
           - type: section

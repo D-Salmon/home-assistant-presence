@@ -6,7 +6,7 @@ const pages = [
       ["we_debut","Week-end · allumer à"], ["we_fin","Week-end · éteindre à"],
       ["repas","Soir · éclairage continu de"], ["apres","Soir · jusqu’à"]],
     ["Éclairage du soir", ["debut","Début au plus tôt"], ["avant_crepuscule","Autoriser avant le coucher du soleil"],
-      ["fin","Extinction générale"], ["intervalle","Intervalle des changements"]],
+      ["fin","Extinction · semaine"], ["fin_weekend","Extinction · week-end"], ["intervalle","Intervalle des changements"]],
     ["Chambres · 0 à 2 allumées", ["chambres_matin","Durée après ouverture"],
       ["chambres_soir","Minimum avant fermeture"], ["chambres_pas","Intervalle des changements"]]],
   ["Volets", ["Semaine", ["sem_volets","Ouverture au plus tôt"], ["fermeture","Fermeture au plus tôt"]],

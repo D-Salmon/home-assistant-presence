@@ -57,6 +57,8 @@ class Runtime:
         self.hass = hass
         self.entry = entry
         self.settings = DEFAULTS | dict(entry.options)
+        if "fin_weekend" not in entry.options:
+            self.settings["fin_weekend"] = self.settings["fin"]
         self.lock = asyncio.Lock()
         self.stopped = False
         self.entities = {}

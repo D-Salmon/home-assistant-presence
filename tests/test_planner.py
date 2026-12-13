@@ -49,3 +49,32 @@ class ScheduleTests(unittest.TestCase):
         self.assertTrue(valid(DEFAULTS))
         self.assertFalse(valid(DEFAULTS | {"fin":"19:30"}))
         self.assertFalse(valid(DEFAULTS | {"we_fermeture":"08:00"}))
+
+    def test_midnight_by_evening(self):
+        opts = dict(fin="00:30", fin_weekend="01:30", marge="0")
+        self.assertTrue(valid(DEFAULTS | opts))
+        for day, end in ((11, 30), (12, 90), (13, 90), (14, 30)):
+            for minute in range(1439, 1441 + end):
+                opened, lights, rooms, active = self.plan(minute, day, **opts)
+                self.assertEqual(active, minute < 1440 + end)
+                self.assertEqual(bool(lights), active)
+                self.assertFalse(opened or rooms)
+        self.assertTrue(self.plan(420, 14, **opts)[0])
+        self.assertFalse(valid(DEFAULTS | {"fin_weekend": "19:00"}))
+
+    def test_midnight_margin(self):
+        ends = set()
+        for day in range(1, 29):
+            opts = dict(fin="00:00", fin_weekend="00:00", marge="15")
+            states = [self.plan(t, day, **opts)[3] for t in range(1424, 1456)]
+            end = 1424 + states.index(False)
+            self.assertTrue(1425 <= end <= 1455)
+            self.assertEqual(states, sorted(states, reverse=True))
+            ends.add(end)
+        self.assertLess(min(ends), 1440)
+        self.assertGreater(max(ends), 1440)
+
+    def test_no_new_slot_at_midnight(self):
+        opts = dict(debut="18:07", fin="00:30", marge="0")
+        for day in (7, 8, 9, 10, 11):
+            self.assertEqual(self.plan(1439, day, **opts)[1], self.plan(1446, day, **opts)[1])
