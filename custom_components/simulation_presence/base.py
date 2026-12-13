@@ -2,7 +2,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 
 ICONS = {
     "simulation_presence": "mdi:home-clock",
@@ -58,6 +58,7 @@ class Setting:
         if self.key == "phone_test":
             attrs["phone_configured"] = self.rt.detectors.has_phone
         if self.key == "test":
+            attrs["siren_count"] = len(set(self.rt.entry.data.get("sirens", [])))
             attrs["explicit_lights"] = len(set(self.rt.entry.data.get("flash_lights") or []))
             attrs["test_active"] = self.rt.alarm.testing
         return attrs

@@ -67,3 +67,9 @@ La commande [alarm_trigger](https://www.home-assistant.io/integrations/alarm_con
 ## Vérification
 
 Depuis la racine, lancez `python -m unittest discover -s tests`. Les tests couvrent le planning et les transitions de l’alarme avec des appareils simulés. Validez aussi le chargement, les commandes physiques et les retours d’état sur votre instance Home Assistant.
+
+## Sirènes supplémentaires
+
+Dans **Alarme → Sirènes supplémentaires → Modifier**, cochez une ou plusieurs sirènes d’intrusion dédiées (`siren.*`) capables de démarrer et de s’arrêter. N’utilisez pas les avertisseurs incendie. La liste est vide par défaut. Décochez tout pour désactiver cette fonction.
+
+Si la centrale est en état `triggered` (y compris au chargement), les sirènes sélectionnées et éteintes sont commandées une fois par alerte, indépendamment de la simulation et du clignotement. Les tests de la carte ne les déclenchent pas. Une commande d’arrêt est envoyée à la sortie de cet état ou après 60 secondes. La durée est aussi transmise aux appareils qui la prennent en charge. Si Home Assistant ou le réseau tombe en panne, l’arrêt à distance ne peut être garanti. Privilégiez une limite autonome sur chaque sirène.

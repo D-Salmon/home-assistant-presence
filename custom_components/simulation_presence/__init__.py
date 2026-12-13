@@ -42,6 +42,7 @@ async def async_unload_entry(hass, entry):
     rt.stopped = True
     rt.detectors.cancel()
     async with rt.lock:
+        await rt.alarm.stop_sirens()
         await rt.alarm.finish()
         if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
             rt.cancel()

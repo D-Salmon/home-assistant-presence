@@ -16,6 +16,54 @@ class Alarm:
         self.cancel = None
         self.generation = 0
         self.stop_test = None
+        self.sirens_started = set()
+        self.siren_timer = None
+        self.siren_cycle = False
+
+    async def command_siren(self, entity, start):
+        payload = {"entity_id": entity}
+        state = self.rt.hass.states.get(entity)
+        if start and state and state.attributes.get("supported_features", 0) & 16:
+            payload["duration"] = 60
+        try:
+            await asyncio.wait_for(self.rt.hass.services.async_call(
+                "siren", "turn_on" if start else "turn_off", payload, blocking=True), 5)
+        except Exception:
+            _LOG.exception("Échec de commande de la sirène %s", entity)
+
+    async def stop_sirens(self):
+        if self.siren_timer:
+            self.siren_timer()
+            self.siren_timer = None
+        targets, self.sirens_started = self.sirens_started, set()
+        await asyncio.gather(*(self.command_siren(e, False) for e in targets))
+
+    async def sync_sirens(self):
+        if self.rt.stopped or not self.rt.hass.states.is_state(self.panel, "triggered"):
+            self.siren_cycle = False
+            if self.sirens_started:
+                await self.stop_sirens()
+            return
+        if self.siren_cycle:
+            return
+        self.siren_cycle = True
+        for entity in self.rt.entry.data.get("sirens", []):
+            state = self.rt.hass.states.get(entity)
+            if (entity.startswith("siren.") and state and state.state == "off"
+                    and (state.attributes.get("supported_features", 0) & 3) == 3):
+                self.sirens_started.add(entity)
+        if not self.sirens_started:
+            return
+        targets = self.sirens_started
+
+        async def timeout(_now):
+            async with self.rt.lock:
+                if self.sirens_started is targets:
+                    self.siren_timer = None
+                    await self.stop_sirens()
+
+        self.siren_timer = self.later(self.rt.hass, 60, timeout)
+        await asyncio.gather(*(self.command_siren(e, True) for e in targets))
 
     @property
     def testing(self):
@@ -60,6 +108,7 @@ class Alarm:
 
     async def reconcile(self):
         """Called only while holding the runtime lock."""
+        await self.sync_sirens()
         if self.testing and self.rt.hass.states.is_state(self.panel, "triggered"):
             await self.finish()
         if not self.requested():

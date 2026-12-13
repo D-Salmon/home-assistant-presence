@@ -222,7 +222,13 @@ class PresenceCard extends HTMLElement {
       note.textContent="Le test fait clignoter les éclairages sélectionnés sans activer la sirène. Un second appui l’arrête.";
       const recipients=document.createElement("p");
       recipients.id="recipients";
-      panel.append(recipients,test,note);
+      const extra=document.createElement("button");
+      extra.id="sirens";
+      extra.className="sensors";
+      extra.onclick=()=>this.configure("sirens");
+      const help=document.createElement("p");
+      help.textContent="Sirènes d’intrusion uniquement. Déclenchement avec la centrale, même si le clignotement est désactivé. Arrêt demandé après 60 s au plus tard.";
+      panel.append(recipients,test,note,extra,help);
     }
   }
   set hass(hass){
@@ -285,6 +291,10 @@ class PresenceCard extends HTMLElement {
     const test=this.el("test");
     if(test){
       const s=get("test");
+      const extra=this.el("sirens");
+      const n=s?.attributes.siren_count||0;
+      extra.disabled=this.el("configure").hidden || s?.attributes.siren_count==null;
+      extra.textContent="Sirènes supplémentaires · "+n+(extra.disabled?"":" · Modifier");
       const count=s?.attributes.explicit_lights;
       this.el("recipients").textContent=count ? (count===1?"1 lumière sélectionnée":count+" lumières sélectionnées") :
         "Liste vide : les 6 lumières de la simulation seront utilisées pour le test et l’alerte.";
@@ -330,9 +340,9 @@ class PresenceCard extends HTMLElement {
     inputs.replaceChildren();
     const names={cuisine:"Cuisine",bureau:"Bureau",couloir:"Couloir",chambre_1:"Chambre 1",
       chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
-      flash_lights:"Lumières de l’alerte",sensors_night:"Détecteurs nuit",
+      sirens:"Sirènes supplémentaires",flash_lights:"Lumières de l’alerte",sensors_night:"Détecteurs nuit",
       sensors_away:"Détecteurs absence",phone:"Téléphones à notifier"};
-    const dedicated=focusKey==="sensors_night"||focusKey==="sensors_away";
+    const dedicated=focusKey==="sirens"||focusKey==="sensors_night"||focusKey==="sensors_away";
     this.el("heading").textContent=dedicated?names[focusKey]:"Reconfigurer les équipements";
     const read={};
     const states=this.ha.states;
@@ -359,9 +369,9 @@ class PresenceCard extends HTMLElement {
       }
       const sensor=key.startsWith("sensors_");
       const mobile=key==="phone";
-      const domains=sensor?["binary_sensor"]:key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
+      const domains=key==="sirens"?["siren"]:sensor?["binary_sensor"]:key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
       const ids=mobile?Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_")):items.filter(id=>domains.includes(id.split(".")[0])&&(!sensor||eligible(id)));
-      const multiple=mobile||sensor||key==="volets"||key==="flash_lights";
+      const multiple=key==="sirens"||mobile||sensor||key==="volets"||key==="flash_lights";
       if(!multiple){
         const label=document.createElement("label"), caption=document.createElement("span");
         const select=document.createElement("select");
@@ -392,6 +402,11 @@ class PresenceCard extends HTMLElement {
         if(!ids.length)hint.textContent+=" Aucun détecteur compatible trouvé.";
         details.append(hint);
       }
+      if(key==="sirens"){
+        const info=document.createElement("p");
+        info.textContent="Choisissez uniquement des sirènes d’intrusion dédiées. Excluez les détecteurs incendie. Décochez tout pour désactiver."+(!ids.length?" Aucune entité siren disponible.":"");
+        details.append(info);
+      }
       const rows=[];
       for(const id of new Set([...selected,...ids])){
         const label=document.createElement("label"), check=document.createElement("input");
@@ -411,7 +426,7 @@ class PresenceCard extends HTMLElement {
       }
       read[key]=()=>[...selected];
     }
-    if(Object.keys(read).length!==12) throw Error("Formulaire incomplet. Utilisez la fiche de l’intégration.");
+    if(Object.keys(read).length!==Object.keys(names).length) throw Error("Formulaire incomplet. Utilisez la fiche de l’intégration.");
     dialog.oncancel=e=>{if(this.saving)e.preventDefault();};
     form.onsubmit=async e=>{
       e.preventDefault();

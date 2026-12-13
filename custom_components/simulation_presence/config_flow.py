@@ -25,7 +25,7 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if len({data[k] for k in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")}) != 6 or not data["volets"]:
                 errors["base"] = "duplicate"
             elif entry:
-                for key in ("flash_lights","sensors_night","sensors_away"):
+                for key in ("flash_lights","sirens","sensors_night","sensors_away"):
                     data.setdefault(key, [])
                 data.setdefault("phone", [])
                 return self.async_update_reload_and_abort(entry, data_updates=data)
@@ -62,6 +62,7 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
             required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
             vol.Required("alarme", default=entry.data.get("alarme", DEFAULT_PANEL) if entry else DEFAULT_PANEL): EntitySelector(
                 EntitySelectorConfig(domain="alarm_control_panel")),
+            sensors("sirens"): EntitySelector(EntitySelectorConfig(domain="siren", multiple=True)),
             sensors("flash_lights"): lighting(multiple=True),
             sensors("sensors_night"): EntitySelector(EntitySelectorConfig(
                 domain="binary_sensor", exclude_entities=excluded, multiple=True)),

@@ -154,3 +154,38 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
             self.command.reset_mock()
             await self.alarm.finish()
             self.assertFalse(self.timers)
+
+class SirenTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        AlarmTests.setUp(self)
+        self.rt.settings["alerte"] = False
+        self.rt.entry.data["sirens"] = ["siren.a", "siren.b", "siren.a", "siren.busy", "switch.c"]
+        self.rt.hass.states.get = lambda k: SimpleNamespace(
+            state="on" if k=="siren.busy" else "off", entity_id=k,
+            attributes={"supported_features":19 if k=="siren.a" else 3})
+
+    later = AlarmTests.later
+
+    async def test_group(self):
+        await self.alarm.reconcile()
+        await self.alarm.reconcile()
+        self.assertEqual(self.command.await_count, 2)
+        self.assertEqual({c.args[2]["entity_id"] for c in self.command.await_args_list}, {"siren.a","siren.b"})
+        self.assertEqual(sum(c.args[2].get("duration",0) for c in self.command.await_args_list),60)
+        self.panel = "disarmed"
+        await self.alarm.reconcile()
+        self.assertFalse(self.timers)
+        self.assertEqual([c.args[1] for c in self.command.await_args_list],["turn_on"]*2+["turn_off"]*2)
+
+    async def test_limit(self):
+        await self.alarm.reconcile()
+        delay, callback = self.timers.pop()
+        self.assertEqual(delay,60)
+        await callback(None)
+        await self.alarm.reconcile()
+        self.assertEqual(self.command.await_count,4)
+
+    async def test_lights_only(self):
+        self.panel = "disarmed"
+        await self.alarm.toggle_test()
+        self.assertTrue(all(c.args[0]=="light" for c in self.command.await_args_list))
