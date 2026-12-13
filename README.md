@@ -36,7 +36,7 @@ Les sélections et paramètres restent dans Home Assistant. La structure suit le
 
 ## Tester les lumières sans déclencher la sirène
 
-Ouvrez **Alarme → Tester les lumières · 6 s**. Les lumières sélectionnées clignotent une seconde allumées, une seconde éteintes, indépendamment des paramètres de l’alerte réelle. Le deuxième appui arrête le test. La restauration des états est demandée même si elle est désactivée pour les alarmes réelles. La simulation reprend ensuite si elle était active. Une vraie alerte est prioritaire. Le test ne commande ni la centrale ni la sirène. Évitez le test en présence de personnes photosensibles et vérifiez que les interrupteurs sélectionnés commandent uniquement des éclairages.
+Ouvrez **Alarme → Tester les lumières · 6 s**. Les lumières sélectionnées clignotent selon les durées choisies dans l’onglet Alarme. Réglez les deux durées à 0,5 s pour obtenir un cycle par seconde. Si la durée allumée dépasse les six secondes du test, le test se termine avant la première extinction. Le deuxième appui arrête le test. La restauration des états est demandée même si elle est désactivée pour les alarmes réelles. La simulation reprend ensuite si elle était active. Une vraie alerte est prioritaire. Le test ne commande ni la centrale ni la sirène. Évitez le test en présence de personnes photosensibles et vérifiez que les interrupteurs sélectionnés commandent uniquement des éclairages.
 
 ## Alarme Somfy Protect
 

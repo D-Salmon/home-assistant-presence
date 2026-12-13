@@ -107,7 +107,7 @@ class Alarm:
                 else:
                     await self.finish()
 
-        delay = 1 if self.testing else int(self.rt.settings["duree_on" if on else "duree_off"])
+        delay = float(self.rt.settings["duree_on" if on else "duree_off"])
         self.cancel = self.later(self.rt.hass, delay, next_pulse)
 
     async def finish(self):

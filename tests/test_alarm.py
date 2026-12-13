@@ -98,7 +98,7 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_manual_timeout_without_alarm(self):
         self.panel = "disarmed"
-        self.rt.settings.update(alerte=False, restaurer=False, duree_on="10")
+        self.rt.settings.update(alerte=False, restaurer=False, duree_on="1", duree_off="1")
         await self.alarm.toggle_test()
         self.assertTrue(self.alarm.testing)
         timeout, cb = self.timers.pop(0)
@@ -137,3 +137,20 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.alarm.requested())
         self.assertEqual(len(self.timers),1)
         self.assertIsNotNone(self.alarm.snapshot)
+
+    async def test_half_second_timing(self):
+        for manual in (False, True):
+            self.rt.settings.update(duree_on="0.5", duree_off="0.5")
+            if manual:
+                self.panel = "disarmed"
+                await self.alarm.toggle_test()
+            else:
+                await self.alarm.reconcile()
+            for _ in range(11):
+                delay, callback = self.timers.pop()
+                self.assertEqual(delay, 0.5)
+                await callback(None)
+            self.assertEqual(self.command.await_count, 12)
+            self.command.reset_mock()
+            await self.alarm.finish()
+            self.assertFalse(self.timers)

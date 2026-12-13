@@ -115,6 +115,7 @@ class PresenceCard extends HTMLElement {
     this.el("general").replaceChildren();
     const panel=this.el("panel");
     panel.dataset.page=String(this.page);
+    panel.dataset.page=String(this.page);
     panel.replaceChildren();
     this.el("error").textContent="";
     this.tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===this.page)));
@@ -190,7 +191,7 @@ class PresenceCard extends HTMLElement {
         const opts=s.attributes.options||[];
         if(ctrl.dataset.list!==opts.join(",")){
           ctrl.dataset.list=opts.join(",");
-          ctrl.replaceChildren(...opts.map(v=>new Option(v+(k.startsWith("duree_")?" s":" min"),v)));
+          ctrl.replaceChildren(...opts.map(v=>new Option(String(v).replace(".",",")+(k.startsWith("duree_")?" s":" min"),v)));
         }
         ctrl.value=s.state;
       }else if(this.shadowRoot.activeElement!==ctrl) ctrl.value=s.state.slice(0,5);
