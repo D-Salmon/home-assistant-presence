@@ -106,7 +106,13 @@ class PresenceCard extends HTMLElement {
         #configure[hidden]{display:none}
         dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(94vw,540px);max-height:85dvh}
         dialog::backdrop{background:#10203088}
-        dialog .actions{display:flex;gap:8px;position:sticky;bottom:0;background:var(--surface);padding:10px 0}
+        dialog{overflow:hidden}
+        dialog[open]{display:flex;flex-direction:column}
+        #form{display:flex;flex-direction:column;min-height:0}
+        #inputs{overflow:auto;overscroll-behavior:contain;padding-right:5px}
+        dialog section label{display:flex;justify-content:start;overflow-wrap:anywhere;gap:10px}
+        dialog section strong{display:block;color:var(--violet);padding-top:12px}
+        dialog .actions{display:flex;gap:8px;background:var(--surface);padding:10px 0}
         dialog button{color:var(--blue);background:var(--sky)}
         dialog button[type=submit]{background:#205499;color:white}
         dialog select{width:100%;max-width:100%;height:40px}
@@ -115,8 +121,8 @@ class PresenceCard extends HTMLElement {
         dialog details{padding:10px 0;border-top:1px solid var(--line)}
         dialog summary{cursor:pointer;font-weight:600}
         dialog details label{display:flex;justify-content:start;overflow-wrap:anywhere;gap:10px}
-        dialog details input[type=checkbox]{flex-shrink:0;appearance:auto!important;width:20px!important;height:20px!important}
-        dialog details input[type=checkbox]::before{display:none!important}
+        dialog :is(section,details) input[type=checkbox]{flex-shrink:0;appearance:auto!important;width:20px!important;height:20px!important}
+        dialog :is(section,details) input[type=checkbox]::before{display:none!important}
         dialog input[type=search]{display:block;width:100%;height:42px;font:inherit;color:inherit;padding:10px;border:1px solid var(--edge);background:var(--field);border-radius:8px;margin:10px 0}
         dialog [hidden]{display:none!important}
         #recipients{font-weight:500;color:var(--ink)}
@@ -313,6 +319,7 @@ class PresenceCard extends HTMLElement {
       this.renderSettings(step,focusKey);
       this.el("message").textContent="";
       dialog.showModal();
+      this.el("inputs").scrollTop=0;
     }catch(err){
       this.cancelFlow();
       this.el("error").textContent=err.message||"Impossible de charger les équipements.";
@@ -325,9 +332,19 @@ class PresenceCard extends HTMLElement {
       chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
       flash_lights:"Lumières de l’alerte",sensors_night:"Détecteurs nuit",
       sensors_away:"Détecteurs absence",phone:"Téléphones à notifier"};
+    const dedicated=focusKey==="sensors_night"||focusKey==="sensors_away";
+    this.el("heading").textContent=dedicated?names[focusKey]:"Reconfigurer les équipements";
     const read={};
     const states=this.ha.states;
     const title=id=>states[id]?.attributes.friendly_name || this.ha.entities?.[id]?.name || id;
+    const eligible=id=>{
+      const cls=states[id]?.attributes.device_class;
+      if(this.ha.entities?.[id]?.entity_category)return false;
+      if(cls)return ["motion","presence","occupancy","door","garage_door","window","opening"].includes(cls);
+      const tokens=(id.slice(14)+" "+title(id)).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z0-9]+/);
+      return !tokens.some(t=>["battery","batterie","low","fault","smoke","fumee","test","tamper","trouble","diagnostic","reports","connectivity","problem","sabotage","defaut"].includes(t))
+        && tokens.some(t=>["contact","motion","mouvement","presence","occupancy","occupation","opening","ouverture","door","porte","window","fenetre"].includes(t));
+    };
     const captionFor=id=>title(id)===id?id:title(id)+" · "+id;
     const items=Object.keys(states).filter(id=>!states[id].attributes.simulation_presence_key)
       .sort((a,b)=>title(a).localeCompare(title(b),"fr"));
@@ -335,10 +352,15 @@ class PresenceCard extends HTMLElement {
       const key=field.name;
       if(!names[key]) throw Error("Mettez à jour la carte avant de reconfigurer.");
       const initial=field.description?.suggested_value ?? field.suggested_value ?? field.default;
+      if(dedicated && key!==focusKey){
+        if(initial==null && field.required)throw Error("Réglages incomplets. Ouvrez Reconfigurer.");
+        read[key]=()=>key==="phone"?[].concat(initial||[]).filter(x=>x.startsWith("mobile_app_")):initial??[];
+        continue;
+      }
       const sensor=key.startsWith("sensors_");
       const mobile=key==="phone";
       const domains=sensor?["binary_sensor"]:key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
-      const ids=mobile?Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_")):items.filter(id=>domains.includes(id.split(".")[0]));
+      const ids=mobile?Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_")):items.filter(id=>domains.includes(id.split(".")[0])&&(!sensor||eligible(id)));
       const multiple=mobile||sensor||key==="volets"||key==="flash_lights";
       if(!multiple){
         const label=document.createElement("label"), caption=document.createElement("span");
@@ -355,8 +377,8 @@ class PresenceCard extends HTMLElement {
         continue;
       }
       const selected=new Set(mobile?[].concat(initial||[]).filter(x=>x.startsWith("mobile_app_")):initial||[]);
-      const details=document.createElement("details"), summary=document.createElement("summary");
-      const refresh=()=>{summary.textContent=names[key]+" · "+selected.size+(selected.size>1?" sélections":" sélection");};
+      const details=document.createElement(dedicated?"section":"details"), summary=document.createElement(dedicated?"strong":"summary");
+      const refresh=()=>{summary.textContent=(dedicated?"":names[key]+" · ")+selected.size+(selected.size>1?" sélections":" sélection");};
       refresh();
       const search=document.createElement("input");
       search.type="search";
@@ -366,12 +388,9 @@ class PresenceCard extends HTMLElement {
       details.append(summary,search);
       if(sensor){
         const hint=document.createElement("p");
-        hint.textContent="Choisissez les capteurs d’ouverture ou de mouvement. Seul un passage de off à on est pris en compte.";
+        hint.textContent="Mouvement, présence et ouverture · Seul le passage de off à on est pris en compte.";
+        if(!ids.length)hint.textContent+=" Aucun détecteur compatible trouvé.";
         details.append(hint);
-        if(key===focusKey){
-          details.open=true;
-          requestAnimationFrame(()=>{if(dialog.open)details.scrollIntoView({block:"start"});});
-        }
       }
       const rows=[];
       for(const id of new Set([...selected,...ids])){
@@ -379,7 +398,7 @@ class PresenceCard extends HTMLElement {
         check.type="checkbox";
         check.checked=selected.has(id);
         check.onchange=()=>{if(check.checked)selected.add(id);else selected.delete(id);refresh();};
-        label.append(check,mobile?id.slice(11).replaceAll("_"," "):captionFor(id));
+        label.append(check,sensor&&!ids.includes(id)?"Déjà sélectionné · à vérifier · "+captionFor(id):mobile?id.slice(11).replaceAll("_"," "):captionFor(id));
         details.append(label);
         rows.push(label);
       }
