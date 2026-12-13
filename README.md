@@ -2,16 +2,22 @@
 
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose trois onglets, **Éclairage**, **Volets** et **Alarme**. La simulation est désactivée à la première installation.
 
-## Installation privée
+## Installation avec HACS
+
+1. Dans **HACS → ⋮ → Dépôts personnalisés**, ajoutez `https://github.com/D-Salmon/home-assistant-presence` avec le type **Intégration**.
+2. Recherchez **Simulation de présence** dans HACS et choisissez **Télécharger**. Si vous utilisiez le package YAML, désactivez-le et retirez-le avant le redémarrage.
+3. Passez directement à l’étape 3 ci-dessous pour redémarrer Home Assistant, configurer les équipements et ajouter la carte.
+
+## Installation manuelle et configuration
 
 1. Dans GitHub, ouvrez **Code → Download ZIP** et décompressez l’archive. Si vous avez déjà la version YAML, désactivez la simulation et retirez son package avant de redémarrer pour éviter deux automatismes concurrents. Notez vos anciens horaires pour les reporter.
 2. Copiez le dossier `custom_components/simulation_presence` dans `/config/custom_components/`. Vérifiez la présence de `/config/custom_components/simulation_presence/manifest.json`.
 3. Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Simulation de présence**. Si elle n’apparaît pas, actualisez la page.
 4. Choisissez six entités distinctes de type `light` pour la cuisine, le bureau, le couloir et les trois chambres. Sélectionnez les volets de type `cover` individuellement ou leur groupe. Évitez les groupes qui se chevauchent et excluez les portes de garage. Utilisez des volets avec retour d’état. Les équipements se changent ensuite via **⋮ → Reconfigurer**.
-5. Dans votre tableau de bord, choisissez **Modifier → Ajouter une carte → Manuel** et collez [carte_presence.yaml](carte_presence.yaml). Les deux boutons partagent le même onglet entre appareils. Pour trois vues indépendantes, utilisez [tableau_presence.yaml](tableau_presence.yaml) dans un nouveau tableau de bord vide. Ne remplacez pas la configuration de votre tableau existant.
+5. Dans votre tableau de bord, choisissez **Modifier → Ajouter une carte → Manuel** et collez [carte_presence.yaml](carte_presence.yaml). Les trois boutons partagent le même onglet entre appareils. Pour trois vues indépendantes, utilisez [tableau_presence.yaml](tableau_presence.yaml) dans un nouveau tableau de bord vide. Ne remplacez pas la configuration de votre tableau existant.
 6. Si une entité manque, vérifiez les identifiants dans la fiche de l’intégration et adaptez la carte en cas de suffixe. Réglez les horaires avant d’activer la simulation.
 
-Les sélections et paramètres restent dans Home Assistant. La structure suit les [exigences HACS](https://www.hacs.xyz/docs/publish/integration/). Les [dépôts privés](https://www.hacs.xyz/docs/publish/start/) nécessitent une installation et des mises à jour manuelles. Pour mettre à jour, désactivez la simulation, sauvegardez votre configuration, remplacez le dossier de l’intégration et redémarrez.
+Les sélections et paramètres restent dans Home Assistant. La structure suit les [exigences HACS](https://www.hacs.xyz/docs/publish/integration/). Pour mettre à jour avec HACS, téléchargez la mise à jour et redémarrez Home Assistant.
 
 ## Fonctionnement
 
