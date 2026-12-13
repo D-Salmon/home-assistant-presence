@@ -3,6 +3,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 from .entities import DOMAIN
+from .alarm import DEFAULT_PANEL
 
 class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -18,9 +19,10 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _form(self, step, data, entry=None):
         errors = {}
         if data:
-            if len({v for k,v in data.items() if k != "volets"}) != 6 or not data["volets"]:
+            if len({v for k,v in data.items() if k not in ("volets", "alarme", "flash_lights")}) != 6 or not data["volets"]:
                 errors["base"] = "duplicate"
             elif entry:
+                data.setdefault("flash_lights", [])
                 return self.async_update_reload_and_abort(entry, data_updates=data)
             else:
                 return self.async_create_entry(title="Simulation de présence", data=data)
@@ -29,6 +31,12 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 domain="cover" if key == "volets" else "light", multiple=key == "volets"
             ))
             for key in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3","volets")
+        })
+        schema = schema.extend({
+            vol.Required("alarme", default=DEFAULT_PANEL): EntitySelector(
+                EntitySelectorConfig(domain="alarm_control_panel")),
+            vol.Optional("flash_lights"): EntitySelector(
+                EntitySelectorConfig(domain="light", multiple=True)),
         })
         return self.async_show_form(step_id=step, errors=errors,
             data_schema=self.add_suggested_values_to_schema(schema, data or (entry.data if entry else {})))

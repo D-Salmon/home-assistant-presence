@@ -2,7 +2,9 @@
 import asyncio
 import logging
 from homeassistant.const import Platform
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_time_change, async_track_state_change_event, async_call_later
+from homeassistant.helpers.state import async_reproduce_state
+from .alarm import Alarm
 from homeassistant.util import dt
 from .planner import DEFAULTS, schedule, valid
 
@@ -15,6 +17,7 @@ async def async_setup_entry(hass, entry):
     runtime = entry.runtime_data = Runtime(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     runtime.cancel = async_track_time_change(hass, runtime.tick, second=0)
+    runtime.unsub = async_track_state_change_event(hass, [runtime.alarm.panel], runtime.tick)
     await runtime.tick()
     return True
 
@@ -22,8 +25,10 @@ async def async_unload_entry(hass, entry):
     rt = entry.runtime_data
     rt.stopped = True
     async with rt.lock:
+        await rt.alarm.finish()
         if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
             rt.cancel()
+            rt.unsub()
             return True
         rt.stopped = False
         return False
@@ -36,6 +41,7 @@ class Runtime:
         self.lock = asyncio.Lock()
         self.stopped = False
         self.entities = {}
+        self.alarm = Alarm(self, async_call_later, async_reproduce_state)
 
     async def change(self, key, value):
         self.settings[key] = value
@@ -51,7 +57,7 @@ class Runtime:
         return obj.state if obj else "unavailable"
 
     async def call(self, entity, action):
-        if self.stopped or not self.settings["simulation_presence"]:
+        if self.stopped or self.alarm.requested() or not self.settings["simulation_presence"]:
             return
         try:
             await self.hass.services.async_call(entity.split(".")[0], action,
@@ -65,6 +71,8 @@ class Runtime:
 
     async def tick(self, _now=None):
         async with self.lock:
+            if self.stopped or await self.alarm.reconcile():
+                return
             s = self.settings.copy()
             if self.stopped or not s["simulation_presence"] or not valid(s):
                 return

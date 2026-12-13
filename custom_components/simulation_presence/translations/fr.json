@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Simulation de présence",
-        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée.",
+        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée. Pour l’alerte, laissez la liste vide pour utiliser les six lumières. Le clignotement est désactivé par défaut.",
         "data": {
           "cuisine": "Cuisine",
           "bureau": "Bureau",
@@ -11,12 +11,14 @@
           "chambre_1": "Chambre 1",
           "chambre_2": "Chambre 2",
           "chambre_3": "Chambre 3",
-          "volets": "Volets ou groupe de volets"
+          "volets": "Volets ou groupe de volets",
+          "alarme": "Centrale d’alarme",
+          "flash_lights": "Lumières de l’alerte"
         }
       },
       "reconfigure": {
         "title": "Simulation de présence",
-        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée.",
+        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée. Pour l’alerte, laissez la liste vide pour utiliser les six lumières. Le clignotement est désactivé par défaut.",
         "data": {
           "cuisine": "Cuisine",
           "bureau": "Bureau",
@@ -24,7 +26,9 @@
           "chambre_1": "Chambre 1",
           "chambre_2": "Chambre 2",
           "chambre_3": "Chambre 3",
-          "volets": "Volets ou groupe de volets"
+          "volets": "Volets ou groupe de volets",
+          "alarme": "Centrale d’alarme",
+          "flash_lights": "Lumières de l’alerte"
         }
       }
     },

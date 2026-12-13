@@ -1,0 +1,73 @@
+"""Exercise the timer and alarm state transitions without physical devices."""
+import asyncio
+from pathlib import Path
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+sys.path.append(str(Path(__file__).resolve().parents[1]/"custom_components"/"simulation_presence"))
+from alarm import Alarm, DEFAULT_PANEL
+
+class AlarmTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.panel = "triggered"
+        self.timers = []
+        self.restore = AsyncMock()
+        self.command = AsyncMock()
+        states = SimpleNamespace(
+            is_state=lambda k,v: k==DEFAULT_PANEL and self.panel==v,
+            get=lambda k: SimpleNamespace(entity_id=k, state="on" if k=="light.a" else "off"))
+        self.rt = SimpleNamespace(
+            lock=asyncio.Lock(), stopped=False,
+            settings=dict(alerte=True, restaurer=True, simulation_presence=False,
+                          duree_on="1", duree_off="2"),
+            entry=SimpleNamespace(data=dict(flash_lights=["light.a","light.b"])),
+            hass=SimpleNamespace(states=states,services=SimpleNamespace(async_call=self.command)))
+        self.alarm = Alarm(self.rt,self.later,self.restore)
+
+    def later(self, hass, delay, callback):
+        self.timers.append((delay,callback))
+        return lambda: self.timers.remove((delay,callback))
+
+    async def test_sequence_and_restore(self):
+        self.assertTrue(await self.alarm.reconcile())
+        await self.alarm.reconcile()
+        self.assertEqual(len(self.timers),1)
+        self.command.assert_awaited_once_with("light","turn_on",{"entity_id":["light.a","light.b"]},blocking=True)
+        delay,callback=self.timers.pop()
+        self.assertEqual(delay,1)
+        await callback(None)
+        self.assertEqual(self.command.await_args.args[1],"turn_off")
+        delay,late=self.timers[0]
+        self.assertEqual(delay,2)
+        self.panel="disarmed"
+        self.assertFalse(await self.alarm.reconcile())
+        self.assertFalse(self.timers)
+        self.restore.assert_awaited_once()
+        self.assertEqual([x.state for x in self.restore.await_args.args[1]],["on","off"])
+        await late(None)
+        self.assertEqual(self.command.await_count,2)
+
+    async def test_no_alarm(self):
+        for state in ("unknown","unavailable","pending","armed_away","armed_home","disarmed"):
+            self.panel=state
+            self.assertFalse(await self.alarm.reconcile())
+        self.panel="triggered"
+        self.rt.settings["alerte"]=False
+        self.assertFalse(await self.alarm.reconcile())
+        self.command.assert_not_awaited()
+
+    async def test_stop_on_loss(self):
+        await self.alarm.reconcile()
+        self.panel="unavailable"
+        await self.timers.pop()[1](None)
+        self.restore.assert_awaited_once()
+        self.assertFalse(self.timers)
+
+    async def test_disable_and_no_restore(self):
+        await self.alarm.reconcile()
+        self.rt.settings.update(alerte=False,restaurer=False)
+        self.assertFalse(await self.alarm.reconcile())
+        self.restore.assert_not_awaited()
+        self.assertFalse(self.timers)

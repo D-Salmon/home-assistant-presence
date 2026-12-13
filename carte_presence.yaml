@@ -42,6 +42,17 @@ cards:
             entity_id: select.presence_onglet
           data:
             option: Volets
+      - type: button
+        name: Alarme
+        icon: mdi:alarm-light
+        icon_height: 26px
+        tap_action:
+          action: perform-action
+          perform_action: select.select_option
+          target:
+            entity_id: select.presence_onglet
+          data:
+            option: Alarme
   - type: conditional
     conditions:
       - condition: state
@@ -104,3 +115,22 @@ cards:
           name: Week-end · fermeture au plus tôt
 
 
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: select.presence_onglet
+        state: Alarme
+    card:
+      type: entities
+      title: Alarme
+      show_header_toggle: false
+      entities:
+        - entity: switch.presence_alerte
+          name: Clignoter si l’alarme se déclenche
+        - entity: select.presence_duree_on
+          name: Durée allumée (s)
+        - entity: select.presence_duree_off
+          name: Durée éteinte (s)
+        - entity: switch.presence_restaurer
+          name: Restaurer les lumières après l’alerte

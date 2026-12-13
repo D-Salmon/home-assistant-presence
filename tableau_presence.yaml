@@ -84,3 +84,19 @@ views:
             name: Semaine · fermeture au plus tôt
           - entity: time.presence_we_fermeture
             name: Week-end · fermeture au plus tôt
+
+  - title: Alarme
+    path: alarme
+    cards:
+      - type: entities
+        title: Alarme
+        show_header_toggle: false
+        entities:
+          - entity: switch.presence_alerte
+            name: Clignoter si l’alarme se déclenche
+          - entity: select.presence_duree_on
+            name: Durée allumée (s)
+          - entity: select.presence_duree_off
+            name: Durée éteinte (s)
+          - entity: switch.presence_restaurer
+            name: Restaurer les lumières après l’alerte

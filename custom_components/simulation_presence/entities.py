@@ -1,9 +1,13 @@
 """Description des entités du tableau de bord."""
 DOMAIN = "simulation_presence"
 SETTINGS = {
+    'alerte': ('switch', 'presence_alerte', 'Clignotement sur alarme', []),
+    'restaurer': ('switch', 'presence_restaurer', 'Restaurer les lumières après alerte', []),
+    'duree_on': ('select', 'presence_duree_on', 'Durée allumée (s)', ['1','2','3','5','10']),
+    'duree_off': ('select', 'presence_duree_off', 'Durée éteinte (s)', ['1','2','3','5','10']),
     'avant_crepuscule': ('switch', 'presence_avant_crepuscule', 'Autoriser la soirée avant le coucher du soleil', []),
     'simulation_presence': ('switch', 'simulation_presence', 'Simulation de présence', []),
-    'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets']),
+    'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets', 'Alarme']),
     'chambres_matin': ('select', 'presence_chambres_matin', 'Chambres · Après ouverture (min)', ['30', '10', '15', '20', '45', '60']),
     'chambres_soir': ('select', 'presence_chambres_soir', 'Chambres · Durée minimale avant fermeture (min)', ['30', '10', '15', '20', '45', '60', '90']),
     'chambres_pas': ('select', 'presence_chambres_pas', 'Chambres · Changer toutes les (min)', ['5', '1', '2', '3', '10', '15']),
