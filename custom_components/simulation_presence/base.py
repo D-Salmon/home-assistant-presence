@@ -2,7 +2,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 
 ICONS = {
     "simulation_presence": "mdi:home-clock",
@@ -45,7 +45,10 @@ class Setting:
     @property
     def extra_state_attributes(self):
         attrs = {"simulation_presence_key": self.key}
+        if self.key == "simulation_presence":
+            attrs["presence_entry_id"] = self.rt.entry.entry_id
         if self.key == "test":
+            attrs["explicit_lights"] = len(set(self.rt.entry.data.get("flash_lights") or []))
             attrs["test_active"] = self.rt.alarm.testing
         return attrs
 

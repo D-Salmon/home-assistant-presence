@@ -36,13 +36,18 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 filter=[{"domain": "light"}, {"domain": "switch"}],
                 exclude_entities=excluded, multiple=multiple))
 
+        def required(key):
+            if entry and key in entry.data:
+                return vol.Required(key, default=entry.data[key])
+            return vol.Required(key)
+
         schema = vol.Schema({
-            vol.Required(key): lighting()
+            required(key): lighting()
             for key in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")
         })
         schema = schema.extend({
-            vol.Required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
-            vol.Required("alarme", default=DEFAULT_PANEL): EntitySelector(
+            required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
+            vol.Required("alarme", default=entry.data.get("alarme", DEFAULT_PANEL) if entry else DEFAULT_PANEL): EntitySelector(
                 EntitySelectorConfig(domain="alarm_control_panel")),
             vol.Optional("flash_lights"): lighting(multiple=True),
         })

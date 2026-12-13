@@ -92,12 +92,37 @@ class PresenceCard extends HTMLElement {
           h2{font-size:17px} #general,#panel,nav{padding-inline:10px}
           label{font-size:14px} select,input[type=time]{width:100px;padding-inline:4px}
         }
+        #configure{margin:4px auto 12px;color:var(--blue);background:var(--sky);gap:8px;display:flex;padding-inline:20px}
+        #configure[hidden]{display:none}
+        dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(94vw,540px);max-height:85dvh}
+        dialog::backdrop{background:#10203088}
+        dialog .actions{display:flex;gap:8px;position:sticky;bottom:0;background:var(--surface);padding:10px 0}
+        dialog button{color:var(--blue);background:var(--sky)}
+        dialog button[type=submit]{background:#205499;color:white}
+        dialog select{width:100%;max-width:100%;height:40px}
+        dialog label{display:block;padding:7px 0}
+        dialog label span{display:block;font-weight:600;margin-bottom:5px}
+        dialog details{padding:10px 0;border-top:1px solid var(--line)}
+        dialog summary{cursor:pointer;font-weight:600}
+        dialog details label{display:flex;justify-content:start;overflow-wrap:anywhere;gap:10px}
+        dialog details input{appearance:auto!important;width:20px!important;height:20px!important}
+        dialog details input::before{display:none!important}
+        dialog input[type=search]{width:100%;padding:10px;border:1px solid var(--edge);background:var(--field);border-radius:8px;margin:10px 0}
+        dialog [hidden]{display:none!important}
+        #recipients{font-weight:500;color:var(--ink)}
       </style>
       <ha-card id="surface"><header><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
       <span id="status" aria-live="polite"></span></header><div id="general"></div>
       <div role="alert" id="warning"></div><nav></nav><div id="panel"></div>
+      <button id="configure" hidden><ha-icon icon="mdi:cog"></ha-icon>Reconfigurer</button>
+      <dialog id="settings" aria-labelledby="heading"><h2 id="heading">Reconfigurer les équipements</h2>
+      <form id="form"><div id="inputs"></div><div role="alert" id="message"></div>
+      <div class="actions"><button type="button" id="dismiss">Annuler</button><button type="submit" id="save">Valider</button></div></form></dialog>
       <div role="alert" id="error"></div></ha-card>`;
     this.el = id => this.shadowRoot.getElementById(id);
+    this.el("configure").onclick=()=>this.configure();
+    this.el("dismiss").onclick=()=>this.el("settings").close();
+    this.el("settings").onclose=()=>this.cancelFlow();
     this.tabs = pages.map(([title],i)=>{
       const button = document.createElement("button");
       const icon=document.createElement("ha-icon");
@@ -114,7 +139,6 @@ class PresenceCard extends HTMLElement {
     this.controls.clear();
     this.el("general").replaceChildren();
     const panel=this.el("panel");
-    panel.dataset.page=String(this.page);
     panel.dataset.page=String(this.page);
     panel.replaceChildren();
     this.el("error").textContent="";
@@ -156,7 +180,9 @@ class PresenceCard extends HTMLElement {
       test.onclick=()=>this.send("test",test);
       const note=document.createElement("p");
       note.textContent="Le test fait clignoter les éclairages sélectionnés sans activer la sirène. Un second appui l’arrête.";
-      panel.append(test,note);
+      const recipients=document.createElement("p");
+      recipients.id="recipients";
+      panel.append(recipients,test,note);
     }
   }
   set hass(hass){
@@ -196,12 +222,133 @@ class PresenceCard extends HTMLElement {
         ctrl.value=s.state;
       }else if(this.shadowRoot.activeElement!==ctrl) ctrl.value=s.state.slice(0,5);
     }
+    this.el("configure").hidden=!(this.ha.user?.is_admin && get("simulation_presence")?.attributes.presence_entry_id);
     const test=this.el("test");
     if(test){
       const s=get("test");
+      const count=s?.attributes.explicit_lights;
+      this.el("recipients").textContent=count ? (count===1?"1 lumière sélectionnée":count+" lumières sélectionnées") :
+        "Liste vide : les 6 lumières de la simulation seront utilisées pour le test et l’alerte.";
       test.disabled=!s || s.state==="unavailable";
       test.textContent=s?.attributes.test_active?"Arrêter le test":"Tester les lumières · 6 s";
     }
+  }
+  disconnectedCallback(){
+    if(this.el("settings")?.open) this.el("settings").close();
+    this.cancelFlow();
+  }
+  cancelFlow(){
+    if(!this.flow || this.saving) return;
+    const path=this.flow;
+    this.flow=null;
+    this.ha.callApi("DELETE",path).catch(()=>{});
+  }
+  async configure(){
+    const ha=this.ha;
+    const entry_id=ha.states[this.ids.get("simulation_presence")]?.attributes.presence_entry_id;
+    if(!ha.user?.is_admin || !entry_id || this.flow) return;
+    const trigger=this.el("configure"), dialog=this.el("settings");
+    const api="config/config_entries/flow";
+    const headers={"HA-Frontend-Base":location.origin};
+    trigger.disabled=true;
+    this.el("error").textContent="";
+    try{
+      const step=await ha.callApi("POST",api,{handler:"simulation_presence",entry_id},headers);
+      if(step.type!=="form" || step.step_id!=="reconfigure") throw Error("Reconfiguration indisponible.");
+      this.flow=api+"/"+step.flow_id;
+      if(!this.isConnected){this.cancelFlow();return;}
+      this.renderSettings(step);
+      this.el("message").textContent="";
+      dialog.showModal();
+    }catch(err){
+      this.cancelFlow();
+      this.el("error").textContent=err.message||"Impossible de charger les équipements.";
+    }finally{trigger.disabled=false;}
+  }
+  renderSettings(step){
+    const inputs=this.el("inputs"), dialog=this.el("settings"), form=this.el("form");
+    inputs.replaceChildren();
+    const names={cuisine:"Cuisine",bureau:"Bureau",couloir:"Couloir",chambre_1:"Chambre 1",
+      chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
+      flash_lights:"Lumières de l’alerte"};
+    const read={};
+    const states=this.ha.states;
+    const title=id=>states[id]?.attributes.friendly_name||id;
+    const items=Object.keys(states).filter(id=>!states[id].attributes.simulation_presence_key)
+      .sort((a,b)=>title(a).localeCompare(title(b),"fr"));
+    for(const field of step.data_schema){
+      const key=field.name;
+      if(!names[key]) throw Error("Mettez à jour la carte avant de reconfigurer.");
+      const initial=field.description?.suggested_value ?? field.suggested_value ?? field.default;
+      const domains=key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
+      const ids=items.filter(id=>domains.includes(id.split(".")[0]));
+      const multiple=key==="volets"||key==="flash_lights";
+      if(!multiple){
+        const label=document.createElement("label"), caption=document.createElement("span");
+        const select=document.createElement("select");
+        caption.textContent=names[key];
+        select.required=true;
+        select.append(new Option("Sélectionner une entité",""));
+        if(initial&&!ids.includes(initial))ids.unshift(initial);
+        for(const id of ids) select.append(new Option(title(id)+" · "+id,id));
+        select.value=initial||"";
+        label.append(caption,select);
+        inputs.append(label);
+        read[key]=()=>select.value;
+        continue;
+      }
+      const selected=new Set(initial||[]);
+      const details=document.createElement("details"), summary=document.createElement("summary");
+      const refresh=()=>{summary.textContent=names[key]+" · "+selected.size+" sélection(s)";};
+      refresh();
+      const search=document.createElement("input");
+      search.type="search";
+      search.placeholder="Rechercher par nom ou identifiant";
+      search.setAttribute("aria-label","Rechercher · "+names[key]);
+      details.append(summary,search);
+      const rows=[];
+      for(const id of new Set([...selected,...ids])){
+        const label=document.createElement("label"), check=document.createElement("input");
+        check.type="checkbox";
+        check.checked=selected.has(id);
+        check.onchange=()=>{if(check.checked)selected.add(id);else selected.delete(id);refresh();};
+        label.append(check,title(id)+" · "+id);
+        details.append(label);
+        rows.push(label);
+      }
+      search.oninput=()=>{for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(search.value.toLowerCase());};
+      inputs.append(details);
+      if(key==="flash_lights"){
+        const note=document.createElement("p");
+        note.textContent="Si la liste est vide, les 6 lumières de la simulation clignotent. Sinon, seules les lumières cochées sont utilisées. Sélectionnez uniquement des éclairages.";
+        inputs.append(note);
+      }
+      read[key]=()=>[...selected];
+    }
+    if(Object.keys(read).length!==9) throw Error("Formulaire incomplet. Utilisez la fiche de l’intégration.");
+    dialog.oncancel=e=>{if(this.saving)e.preventDefault();};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(this.saving||!this.flow)return;
+      const data=Object.fromEntries(Object.entries(read).map(([k,get])=>[k,get()]));
+      const msg=this.el("message");
+      if(!data.volets.length){msg.textContent="Sélectionnez au moins un volet.";return;}
+      if(new Set([data.cuisine,data.bureau,data.couloir,data.chambre_1,data.chambre_2,data.chambre_3]).size!==6){msg.textContent="Choisissez six éclairages distincts.";return;}
+      this.saving=true;
+      this.el("save").disabled=this.el("dismiss").disabled=true;
+      try{
+        const result=await this.ha.callApi("POST",this.flow,data,{"HA-Frontend-Base":location.origin});
+        if(result.type==="abort" && result.reason==="reconfigure_successful"){
+          this.flow=null;
+          dialog.close();
+        }else msg.textContent="Configuration refusée. Vérifiez les entités sélectionnées.";
+      }catch(err){msg.textContent=err.message||"Enregistrement impossible.";}
+      finally{
+        this.saving=false;
+        this.el("save").disabled=this.el("dismiss").disabled=false;
+        if(!this.isConnected)this.cancelFlow();
+      }
+    };
   }
   async send(key,ctrl){
     const id=this.ids.get(key);
