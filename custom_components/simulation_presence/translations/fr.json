@@ -16,7 +16,7 @@
           "flash_lights": "Lumières de l’alerte",
           "sensors_night": "Détecteurs nuit",
           "sensors_away": "Détecteurs absence",
-          "phone": "Téléphone à notifier"
+          "phone": "Téléphones à notifier"
         }
       },
       "reconfigure": {
@@ -34,7 +34,7 @@
           "flash_lights": "Lumières de l’alerte",
           "sensors_night": "Détecteurs nuit",
           "sensors_away": "Détecteurs absence",
-          "phone": "Téléphone à notifier"
+          "phone": "Téléphones à notifier"
         }
       }
     },

@@ -48,17 +48,17 @@ L’onglet **Alarme** active le clignotement indépendamment de la simulation. P
 
 À la sortie de cet état, y compris si la centrale devient indisponible, le clignotement s’arrête. La restauration tente de rétablir les états précédents si elle est activée. La simulation reprend ensuite selon l’horaire si son interrupteur est actif. Sans restauration, les lampes restent dans leur dernier état jusqu’à la prochaine commande. La capture des états est en mémoire et ne survit pas à un redémarrage durant l’alerte.
 
-## Tester la notification du téléphone
+## Tester la notification des téléphones
 
-Dans **Reconfigurer → Téléphone à notifier**, sélectionnez le téléphone enregistré dans l’application Companion, puis validez. Ouvrez **Détecteurs → Tester la notification**. Le bouton fonctionne même si les détecteurs et la simulation sont désactivés. Il envoie un seul message au téléphone enregistré, sans commander la centrale, les lumières ni les volets. La carte confirme la demande d’envoi. Vérifiez la réception sur le téléphone.
+Dans **Reconfigurer → Téléphones à notifier**, cochez les téléphones enregistrés dans l’application Companion, puis validez. Ouvrez **Détecteurs → Tester la notification**. Le bouton fonctionne même si les détecteurs et la simulation sont désactivés. Il envoie un seul message à chaque téléphone coché, sans commander la centrale, les lumières ni les volets. La carte confirme la demande d’envoi. Vérifiez la réception sur chaque appareil. Décochez tous les téléphones pour arrêter les notifications.
 
 ## Détecteurs supplémentaires
 
 Les détecteurs sont désactivés à l’installation et à la mise à jour depuis la version 1.2.3. Ce réglage est indépendant de la simulation et de l’alerte lumineuse.
 
 1. Dans **Détecteurs**, choisissez **Nuit → Modifier** ou **Absence → Modifier** avec un compte administrateur. Les deux listes acceptent des entités `binary_sensor`, dont les capteurs Zigbee remontés par Home Assistant. Choisissez uniquement les entités correspondant à la détection, pas celles de batterie ou de connectivité. Une liste vide ne déclenche rien. Un capteur peut figurer dans les deux listes.
-2. Choisissez éventuellement un téléphone enregistré via l’application Companion (action `notify.mobile_app_…`). Enregistrez avec **Valider**. Dans les cartes YAML facultatives, utilisez **Reconfigurer** sur la fiche de l’intégration pour modifier les listes.
-3. Réglez le délai de 0 à 60 secondes (10 secondes par défaut). Centrale désarmée, choisissez **Test nuit**, puis **Test absence**. Faites passer un capteur de repos à actif. Après le délai, la carte indique son nom et le téléphone choisi reçoit un message de test. Ces modes ne déclenchent pas la sirène.
+2. Choisissez éventuellement un ou plusieurs téléphones enregistrés via l’application Companion (action `notify.mobile_app_…`). Enregistrez avec **Valider**. Dans les cartes YAML facultatives, utilisez **Reconfigurer** sur la fiche de l’intégration pour modifier les listes.
+3. Réglez le délai de 0 à 60 secondes (10 secondes par défaut). Centrale désarmée, choisissez **Test nuit**, puis **Test absence**. Faites passer un capteur de repos à actif. Après le délai, la carte indique son nom et chaque téléphone choisi reçoit un message de test. Ces modes ne déclenchent pas la sirène.
 4. **Actif · Somfy** autorise une demande réelle de déclenchement. Quand la centrale indique `armed_night`, seule la liste Nuit est active. Quand elle indique `armed_away`, seule la liste Absence est active. Les autres états ne déclenchent rien. Seul un passage de `off` à `on` lance le délai. Un capteur déjà actif à l’armement ne déclenche rien tant qu’il ne revient pas au repos puis à l’état actif.
 5. Le premier événement démarre le délai. Le retour du capteur au repos ne l’annule pas. Le désarmement, un changement de mode, la modification du délai ou un redémarrage annulent la demande en attente. Aucun événement n’est rejoué après redémarrage. Après envoi, les demandes répétées sont bloquées 30 secondes tant que le mode reste inchangé.
 

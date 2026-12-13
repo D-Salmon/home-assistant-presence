@@ -1,4 +1,5 @@
 """Independent night and away sensor lists. No arming or disarming."""
+import asyncio
 import logging
 from time import monotonic
 
@@ -6,6 +7,13 @@ _LOG = logging.getLogger(__name__)
 MODES = {"armed_night": "night", "armed_away": "away"}
 TESTS = {"Test nuit": "night", "Test absence": "away"}
 LIVE = "Actif · Somfy"
+
+
+def phone_targets(value):
+    if isinstance(value, str):
+        value = [value]
+    return list(dict.fromkeys(item for item in (value or [])
+                              if isinstance(item, str) and item.startswith("mobile_app_")))
 
 
 class Detectors:
@@ -48,14 +56,20 @@ class Detectors:
 
     @property
     def has_phone(self):
-        return (self.rt.entry.data.get("phone") or "").startswith("mobile_app_")
+        return bool(phone_targets(self.rt.entry.data.get("phone")))
 
     async def notify_phone(self, text):
-        if not self.has_phone:
+        targets = phone_targets(self.rt.entry.data.get("phone"))
+        if not targets:
             raise ValueError("Choisissez un téléphone dans Reconfigurer.")
-        await self.rt.hass.services.async_call(
-            "notify", self.rt.entry.data["phone"],
-            {"title": "Détecteurs", "message": text}, blocking=True)
+        results = await asyncio.gather(*(
+            self.rt.hass.services.async_call(
+                "notify", target, {"title": "Détecteurs", "message": text}, blocking=True)
+            for target in targets
+        ), return_exceptions=True)
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result
 
     async def test_phone(self):
         await self.notify_phone("Test de notification · Simulation de présence. Aucune alarme déclenchée par ce test.")
@@ -67,7 +81,7 @@ class Detectors:
             try:
                 await self.notify_phone(text)
             except Exception:
-                _LOG.exception("Notification mobile non envoyée")
+                _LOG.exception("Échec de notification pour au moins un téléphone")
 
     async def event(self, event):
         old = event.data.get("old_state")

@@ -16,7 +16,7 @@
           "flash_lights": "Alarm lights",
           "sensors_night": "Night sensors",
           "sensors_away": "Away sensors",
-          "phone": "Mobile notification target"
+          "phone": "Mobile notification targets"
         }
       },
       "reconfigure": {
@@ -34,7 +34,7 @@
           "flash_lights": "Alarm lights",
           "sensors_night": "Night sensors",
           "sensors_away": "Away sensors",
-          "phone": "Mobile notification target"
+          "phone": "Mobile notification targets"
         }
       }
     },

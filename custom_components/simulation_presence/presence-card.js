@@ -264,7 +264,7 @@ class PresenceCard extends HTMLElement {
       phone.disabled=!configured || target.state==="unavailable" || !!this.testingPhone;
       phone.textContent=this.testingPhone?"Envoi en cours…":"Tester la notification";
       this.el("phone_feedback").textContent=configured?(this.phoneFeedback||""):
-        "Choisissez un téléphone dans Reconfigurer → Téléphone à notifier.";
+        "Choisissez un téléphone dans Reconfigurer → Téléphones à notifier.";
       const attrs=get("detectors")?.attributes||{};
       for(const [mode,title] of [["night","Nuit"],["away","Absence"]]){
         const b=this.el("sensors_"+mode);
@@ -324,7 +324,7 @@ class PresenceCard extends HTMLElement {
     const names={cuisine:"Cuisine",bureau:"Bureau",couloir:"Couloir",chambre_1:"Chambre 1",
       chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
       flash_lights:"Lumières de l’alerte",sensors_night:"Détecteurs nuit",
-      sensors_away:"Détecteurs absence",phone:"Téléphone à notifier"};
+      sensors_away:"Détecteurs absence",phone:"Téléphones à notifier"};
     const read={};
     const states=this.ha.states;
     const title=id=>states[id]?.attributes.friendly_name || this.ha.entities?.[id]?.name || id;
@@ -336,21 +336,10 @@ class PresenceCard extends HTMLElement {
       if(!names[key]) throw Error("Mettez à jour la carte avant de reconfigurer.");
       const initial=field.description?.suggested_value ?? field.suggested_value ?? field.default;
       const sensor=key.startsWith("sensors_");
-      if(key==="phone"){
-        const label=document.createElement("label"),select=document.createElement("select");
-        const phones=Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_"));
-        if(initial && initial!=="none" && !phones.includes(initial))phones.push(initial);
-        select.append(new Option("Aucun","none"));
-        for(const name of phones)select.append(new Option(name.slice(11).replaceAll("_"," "),name));
-        select.value=initial||"none";
-        label.append(names[key],select);
-        inputs.append(label);
-        read[key]=()=>select.value;
-        continue;
-      }
+      const mobile=key==="phone";
       const domains=sensor?["binary_sensor"]:key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
-      const ids=items.filter(id=>domains.includes(id.split(".")[0]));
-      const multiple=sensor||key==="volets"||key==="flash_lights";
+      const ids=mobile?Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_")):items.filter(id=>domains.includes(id.split(".")[0]));
+      const multiple=mobile||sensor||key==="volets"||key==="flash_lights";
       if(!multiple){
         const label=document.createElement("label"), caption=document.createElement("span");
         const select=document.createElement("select");
@@ -365,7 +354,7 @@ class PresenceCard extends HTMLElement {
         read[key]=()=>select.value;
         continue;
       }
-      const selected=new Set(initial||[]);
+      const selected=new Set(mobile?[].concat(initial||[]).filter(x=>x.startsWith("mobile_app_")):initial||[]);
       const details=document.createElement("details"), summary=document.createElement("summary");
       const refresh=()=>{summary.textContent=names[key]+" · "+selected.size+(selected.size>1?" sélections":" sélection");};
       refresh();
@@ -390,7 +379,7 @@ class PresenceCard extends HTMLElement {
         check.type="checkbox";
         check.checked=selected.has(id);
         check.onchange=()=>{if(check.checked)selected.add(id);else selected.delete(id);refresh();};
-        label.append(check,captionFor(id));
+        label.append(check,mobile?id.slice(11).replaceAll("_"," "):captionFor(id));
         details.append(label);
         rows.push(label);
       }
@@ -437,9 +426,9 @@ class PresenceCard extends HTMLElement {
     this.sync();
     try{
       await this.ha.callService("button","press",{entity_id:id});
-      this.phoneFeedback="Demande envoyée. Vérifiez la réception sur votre téléphone.";
+      this.phoneFeedback="Demande envoyée. Vérifiez la réception sur chaque téléphone sélectionné.";
     }catch(err){
-      this.phoneFeedback=err.message||"Envoi impossible. Vérifiez le téléphone configuré.";
+      this.phoneFeedback=err.message||"Envoi impossible. Vérifiez les téléphones configurés.";
     }finally{
       this.testingPhone=false;
       this.sync();

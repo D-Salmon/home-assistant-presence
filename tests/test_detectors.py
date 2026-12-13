@@ -128,3 +128,18 @@ class DetectorTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError):
             await self.d.test_phone()
         self.call.assert_awaited_once()
+
+    async def test_many_phones(self):
+        self.rt.entry.data["phone"] = ["mobile_app_a", "none", "mobile_app_b", "mobile_app_a"]
+        await self.d.report("Test")
+        self.assertEqual([c.args[:2] for c in self.call.await_args_list],
+                         [("notify", "mobile_app_a"), ("notify", "mobile_app_b")])
+
+    async def test_partial_failure(self):
+        self.rt.entry.data["phone"] = ["mobile_app_a", "mobile_app_b"]
+        self.call.side_effect = [RuntimeError("offline"), None]
+        with self.assertRaises(RuntimeError):
+            await self.d.test_phone()
+        self.assertEqual(self.call.await_count, 2)
+        self.rt.entry.data["phone"] = []
+        self.assertFalse(self.d.has_phone)

@@ -12,7 +12,7 @@ class AlarmTestButton(Setting, ButtonEntity):
             try:
                 await self.rt.detectors.test_phone()
             except Exception as err:
-                raise HomeAssistantError("Envoi impossible. Vérifiez le téléphone dans Reconfigurer.") from err
+                raise HomeAssistantError("Échec pour au moins un téléphone. Vérifiez les destinataires dans Reconfigurer.") from err
             return
         try:
             await self.rt.alarm.toggle_test()
