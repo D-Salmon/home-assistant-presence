@@ -24,7 +24,7 @@ Les sélections et paramètres restent dans Home Assistant. La structure suit le
 
 ## Alarme Somfy Protect
 
-Dans la fiche de l’intégration, ouvrez **⋮ → Reconfigurer** pour choisir la centrale et les éclairages de l’alerte. La centrale proposée est `alarm_control_panel.somfy_home_alarm_maison`. Une liste vide utilise les six lumières. Pour une mise à jour depuis la version 1.0, remplacez aussi la carte et redémarrez Home Assistant.
+Dans la fiche de l’intégration, ouvrez **⋮ → Reconfigurer** pour choisir la centrale et les éclairages de l’alerte. La centrale proposée est `alarm_control_panel.somfy_home_alarm_maison`. Depuis la version 1.1.1, les six lumières de la simulation sont toujours incluses. Dans **Lumières supplémentaires pour l’alerte**, sélectionnez uniquement les autres éclairages à faire clignoter. Les anciens choix sont conservés comme ajouts. Les identifiants en double sont ignorés. Ces ajouts ne participent pas à la simulation. Pour une mise à jour depuis la version 1.0, remplacez aussi la carte et redémarrez Home Assistant.
 
 Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. L’intégration ne commande jamais l’alarme.
 

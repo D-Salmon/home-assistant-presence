@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Presence simulation",
-        "description": "Select six separate lights and one or more shutters or a group. Simulation starts disabled. An empty alarm light list uses all six lights. Flashing is disabled by default.",
+        "description": "Select six separate lights and one or more shutters or a group. Simulation starts disabled. The alarm always uses all six lights plus any extra lights selected below. Flashing is disabled by default.",
         "data": {
           "cuisine": "Kitchen",
           "bureau": "Office",
@@ -13,12 +13,12 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
-          "flash_lights": "Alarm lights"
+          "flash_lights": "Additional alarm lights"
         }
       },
       "reconfigure": {
         "title": "Presence simulation",
-        "description": "Select six separate lights and one or more shutters or a group. Simulation starts disabled. An empty alarm light list uses all six lights. Flashing is disabled by default.",
+        "description": "Select six separate lights and one or more shutters or a group. Simulation starts disabled. The alarm always uses all six lights plus any extra lights selected below. Flashing is disabled by default.",
         "data": {
           "cuisine": "Kitchen",
           "bureau": "Office",
@@ -28,7 +28,7 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
-          "flash_lights": "Alarm lights"
+          "flash_lights": "Additional alarm lights"
         }
       }
     },

@@ -26,9 +26,10 @@ class Alarm:
             return False
         if self.snapshot is None:
             data = self.rt.entry.data
-            targets = data.get("flash_lights") or [
+            targets = [
                 data[k] for k in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")
             ]
+            targets.extend(data.get("flash_lights") or [])
             self.snapshot = [state for entity in dict.fromkeys(targets)
                              if (state := self.rt.hass.states.get(entity)) is not None
                              and state.state in ("on", "off")]

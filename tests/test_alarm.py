@@ -22,7 +22,9 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
             lock=asyncio.Lock(), stopped=False,
             settings=dict(alerte=True, restaurer=True, simulation_presence=False,
                           duree_on="1", duree_off="2"),
-            entry=SimpleNamespace(data=dict(flash_lights=["light.a","light.b"])),
+            entry=SimpleNamespace(data=dict(cuisine="light.a", bureau="light.b", couloir="light.c",
+                chambre_1="light.d", chambre_2="light.e", chambre_3="light.f",
+                flash_lights=["light.a","light.g","light.g"])),
             hass=SimpleNamespace(states=states,services=SimpleNamespace(async_call=self.command)))
         self.alarm = Alarm(self.rt,self.later,self.restore)
 
@@ -34,7 +36,7 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.alarm.reconcile())
         await self.alarm.reconcile()
         self.assertEqual(len(self.timers),1)
-        self.command.assert_awaited_once_with("light","turn_on",{"entity_id":["light.a","light.b"]},blocking=True)
+        self.command.assert_awaited_once_with("light","turn_on",{"entity_id":["light."+k for k in "abcdefg"]},blocking=True)
         delay,callback=self.timers.pop()
         self.assertEqual(delay,1)
         await callback(None)
@@ -45,9 +47,19 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await self.alarm.reconcile())
         self.assertFalse(self.timers)
         self.restore.assert_awaited_once()
-        self.assertEqual([x.state for x in self.restore.await_args.args[1]],["on","off"])
+        self.assertEqual([x.state for x in self.restore.await_args.args[1]],["on"]+["off"]*6)
         await late(None)
         self.assertEqual(self.command.await_count,2)
+
+    async def test_no_extra_lights(self):
+        for extra in (None, []):
+            self.rt.entry.data.pop("flash_lights", None)
+            if extra is not None:
+                self.rt.entry.data["flash_lights"] = extra
+            await self.alarm.reconcile()
+            self.assertEqual(self.command.await_args.args[2]["entity_id"],
+                             ["light."+k for k in "abcdef"])
+            await self.alarm.finish()
 
     async def test_no_alarm(self):
         for state in ("unknown","unavailable","pending","armed_away","armed_home","disarmed"):
