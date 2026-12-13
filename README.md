@@ -18,8 +18,10 @@ Cette intégration locale pilote six lumières et un ou plusieurs volets. La car
 2. Copiez le dossier `custom_components/simulation_presence` dans `/config/custom_components/`. Vérifiez la présence de `/config/custom_components/simulation_presence/manifest.json`.
 3. Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Simulation de présence**. Si elle n’apparaît pas, actualisez la page.
 4. Choisissez six entités distinctes de type `light` ou `switch` (uniquement des interrupteurs qui pilotent un éclairage) pour la cuisine, le bureau, le couloir et les trois chambres. Sélectionnez les volets de type `cover` individuellement ou leur groupe. Évitez les groupes qui se chevauchent et excluez les portes de garage. Utilisez des volets avec retour d’état. Les équipements se changent ensuite via **⋮ → Reconfigurer**.
-5. Dans votre tableau de bord, choisissez **Modifier → Ajouter une carte → Manuel** et collez [carte_presence.yaml](carte_presence.yaml). Les trois boutons partagent le même onglet entre appareils. Pour trois vues indépendantes, utilisez [tableau_presence.yaml](tableau_presence.yaml) dans un nouveau tableau de bord vide. Ne remplacez pas la configuration de votre tableau existant.
-6. Si une entité manque, vérifiez les identifiants dans la fiche de l’intégration et adaptez la carte en cas de suffixe. Réglez les horaires avant d’activer la simulation.
+5. Actualisez la page après le redémarrage. Dans le tableau de bord, choisissez **Modifier → Ajouter une carte**, recherchez **Simulation de présence**, sélectionnez la carte puis enregistrez. Aucune ressource à déclarer et aucun YAML à copier. Les trois onglets sont indépendants sur chaque écran.
+6. Si la carte manque, rechargez la page sans cache et vérifiez que l’intégration est configurée. Réglez les horaires avant d’activer la simulation.
+
+Les anciennes cartes restent compatibles. Pour remplacer une carte YAML existante, ajoutez la nouvelle puis retirez l’ancienne après vérification. Les fichiers [carte_presence.yaml](carte_presence.yaml) et [tableau_presence.yaml](tableau_presence.yaml) restent disponibles en option.
 
 Les sélections et paramètres restent dans Home Assistant. La structure suit les [exigences HACS](https://www.hacs.xyz/docs/publish/integration/). Pour mettre à jour avec HACS, téléchargez la mise à jour et redémarrez Home Assistant.
 
@@ -31,6 +33,10 @@ Les sélections et paramètres restent dans Home Assistant. La structure suit le
 - Par défaut, la soirée commence après le coucher du soleil et au plus tôt à 18 h. Cuisine et bureau peuvent être allumés ensemble. Le couloir prend le relais quand les deux sont éteints. La fin de soirée vise 23 h. Le repas reste indépendant de la luminosité.
 - De zéro à deux chambres à la fois, pendant 30 minutes à partir de l’ouverture puis le soir jusqu’à la fermeture ou l’extinction générale. La durée minimale du soir permet d’anticiper une fermeture précoce. Une nouvelle combinaison est choisie à chaque intervalle. Les limites dépendent du retour d’état réel des appareils.
 - Des horaires incohérents suspendent les commandes. Corrigez les heures sur la carte. Vérifiez le comportement en votre présence avant de partir.
+
+## Tester les lumières sans déclencher la sirène
+
+Ouvrez **Alarme → Tester les lumières · 6 s**. Les lumières sélectionnées clignotent une seconde allumées, une seconde éteintes, indépendamment des paramètres de l’alerte réelle. Le deuxième appui arrête le test. La restauration des états est demandée même si elle est désactivée pour les alarmes réelles. La simulation reprend ensuite si elle était active. Une vraie alerte est prioritaire. Le test ne commande ni la centrale ni la sirène. Évitez le test en présence de personnes photosensibles et vérifiez que les interrupteurs sélectionnés commandent uniquement des éclairages.
 
 ## Alarme Somfy Protect
 

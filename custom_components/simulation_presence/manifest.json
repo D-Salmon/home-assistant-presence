@@ -1,7 +1,7 @@
 {
   "domain": "simulation_presence",
-  "name": "Simulation de présence",
-  "version": "1.1.4",
+  "name": "Simulation de prÃ©sence",
+  "version": "1.2.0",
   "codeowners": [
     "@D-Salmon"
   ],
@@ -11,6 +11,8 @@
   "iot_class": "calculated",
   "integration_type": "helper",
   "dependencies": [
-    "sun"
+    "sun",
+    "frontend",
+    "http"
   ]
 }

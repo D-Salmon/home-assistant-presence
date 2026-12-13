@@ -1,6 +1,10 @@
 """Simulation de présence."""
 import asyncio
 import logging
+from pathlib import Path
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from .base import VERSION
 from homeassistant.const import Platform
 from homeassistant.helpers.event import async_track_time_change, async_track_state_change_event, async_call_later
 from homeassistant.helpers.state import async_reproduce_state
@@ -8,10 +12,19 @@ from .alarm import Alarm
 from homeassistant.util import dt
 from .planner import DEFAULTS, schedule, valid
 
-PLATFORMS = [Platform.SWITCH, Platform.SELECT, Platform.TIME, Platform.BINARY_SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SWITCH, Platform.SELECT, Platform.TIME, Platform.BINARY_SENSOR]
 MAIN = ("couloir", "cuisine", "bureau")
 ROOMS = ("chambre_1", "chambre_2", "chambre_3")
 _LOG = logging.getLogger(__name__)
+
+async def async_setup(hass, config):
+    """Serve the bundled Lovelace card once, including after entry reloads."""
+    path = Path(__file__).parent / "presence-card.js"
+    url = "/simulation_presence/presence-card.js"
+    await hass.http.async_register_static_paths([StaticPathConfig(url, str(path), False)])
+    add_extra_js_url(hass, f"{url}?v={VERSION}")
+    return True
+
 
 async def async_setup_entry(hass, entry):
     runtime = entry.runtime_data = Runtime(hass, entry)

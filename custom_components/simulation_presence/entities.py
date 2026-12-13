@@ -1,6 +1,7 @@
 """Description des entités du tableau de bord."""
 DOMAIN = "simulation_presence"
 SETTINGS = {
+    'test': ('button', 'presence_test_alarme', 'Tester les lumières de l’alarme', []),
     'alerte': ('switch', 'presence_alerte', 'Clignotement sur alarme', []),
     'restaurer': ('switch', 'presence_restaurer', 'Restaurer les lumières après alerte', []),
     'duree_on': ('select', 'presence_duree_on', 'Durée allumée (s)', ['1','2','3','5','10']),

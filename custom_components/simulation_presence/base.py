@@ -2,10 +2,11 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.1.4"
+VERSION = "1.2.0"
 
 ICONS = {
     "simulation_presence": "mdi:home-clock",
+    "test": "mdi:lightbulb-alert",
     "alerte": "mdi:alarm-light",
     "restaurer": "mdi:restore",
     "avant_crepuscule": "mdi:weather-sunset",
@@ -40,6 +41,13 @@ class Setting:
         await super().async_added_to_hass()
         self.rt.entities[self.key] = self
         self.async_on_remove(lambda: self.rt.entities.pop(self.key, None))
+
+    @property
+    def extra_state_attributes(self):
+        attrs = {"simulation_presence_key": self.key}
+        if self.key == "test":
+            attrs["test_active"] = self.rt.alarm.testing
+        return attrs
 
     @property
     def value(self):

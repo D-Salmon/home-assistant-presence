@@ -126,6 +126,8 @@ cards:
       title: Alarme
       show_header_toggle: false
       entities:
+        - entity: button.presence_test_alarme
+          name: Tester les lumières (6 s)
         - entity: switch.presence_alerte
           name: Clignoter si l’alarme se déclenche
         - entity: select.presence_duree_on

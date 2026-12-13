@@ -19,7 +19,7 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
             is_state=lambda k,v: k==DEFAULT_PANEL and self.panel==v,
             get=lambda k: SimpleNamespace(entity_id=k, state="on" if k=="light.a" else "off"))
         self.rt = SimpleNamespace(
-            lock=asyncio.Lock(), stopped=False,
+            lock=asyncio.Lock(), stopped=False, entities={}, tick=AsyncMock(),
             settings=dict(alerte=True, restaurer=True, simulation_presence=False,
                           duree_on="1", duree_off="2"),
             entry=SimpleNamespace(data=dict(cuisine="light.a", bureau="light.b", couloir="light.c",
@@ -95,3 +95,45 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await self.alarm.reconcile())
         self.restore.assert_not_awaited()
         self.assertFalse(self.timers)
+
+    async def test_manual_timeout_without_alarm(self):
+        self.panel = "disarmed"
+        self.rt.settings.update(alerte=False, restaurer=False, duree_on="10")
+        await self.alarm.toggle_test()
+        self.assertTrue(self.alarm.testing)
+        timeout, cb = self.timers.pop(0)
+        self.assertEqual(timeout, 6)
+        for _ in range(5):
+            delay, pulse = self.timers.pop()
+            self.assertEqual(delay, 1)
+            await pulse(None)
+        await cb(None)
+        self.assertFalse(self.timers)
+        self.assertFalse(self.alarm.testing)
+        self.restore.assert_awaited_once()
+        self.rt.tick.assert_awaited_once()
+        self.assertEqual([x.args[1] for x in self.command.await_args_list],
+                         ["turn_on", "turn_off"]*3)
+        self.assertTrue(all(x.args[0]=="light" for x in self.command.await_args_list))
+
+    async def test_second_press(self):
+        self.panel = "armed_away"
+        await self.alarm.toggle_test()
+        await self.alarm.toggle_test()
+        self.assertFalse(self.timers)
+        self.restore.assert_awaited_once()
+        self.rt.tick.assert_awaited_once()
+
+    async def test_real_alert_preempts_test(self):
+        with self.assertRaises(ValueError):
+            await self.alarm.toggle_test()
+        self.panel = "disarmed"
+        await self.alarm.toggle_test()
+        stale = self.timers[0][1]
+        self.panel = "triggered"
+        self.assertTrue(await self.alarm.reconcile())
+        await stale(None)
+        self.assertFalse(self.alarm.testing)
+        self.assertTrue(self.alarm.requested())
+        self.assertEqual(len(self.timers),1)
+        self.assertIsNotNone(self.alarm.snapshot)
