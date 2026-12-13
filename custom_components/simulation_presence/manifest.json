@@ -1,7 +1,7 @@
 {
   "domain": "simulation_presence",
   "name": "Simulation de prÃ©sence",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "codeowners": [
     "@D-Salmon"
   ],
