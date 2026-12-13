@@ -2,6 +2,18 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
+VERSION = "1.1.4"
+
+ICONS = {
+    "simulation_presence": "mdi:home-clock",
+    "alerte": "mdi:alarm-light",
+    "restaurer": "mdi:restore",
+    "avant_crepuscule": "mdi:weather-sunset",
+    "marge": "mdi:shuffle-variant",
+    "valid": "mdi:calendar-check",
+    "onglet": "mdi:tab",
+}
+
 class Setting:
     _attr_should_poll = False
 
@@ -11,10 +23,16 @@ class Setting:
         self.key = key
         self.entity_id = f"{platform}.{slug}"
         self._attr_name = label
+        if key in ICONS:
+            self._attr_icon = ICONS[key]
+        elif "volets" in key or "fermeture" in key:
+            self._attr_icon = "mdi:window-shutter"
+        elif key.startswith("chambres_"):
+            self._attr_icon = "mdi:bed"
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)}, name="Simulation de présence",
-            manufacturer="D-Salmon", model="Simulation locale")
+            manufacturer="D-Salmon", model="Simulation locale", sw_version=VERSION)
         if options:
             self._attr_options = options
 

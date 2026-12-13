@@ -1,5 +1,9 @@
 # Simulation de présence pour Home Assistant
 
+![Maison éclairée](custom_components/simulation_presence/brand/icon.png)
+
+[Dernière version stable](https://github.com/D-Salmon/home-assistant-presence/releases/latest)
+
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose trois onglets, **Éclairage**, **Volets** et **Alarme**. La simulation est désactivée à la première installation.
 
 ## Installation avec HACS
