@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Simulation de présence",
-        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée. Seules les lumières sélectionnées clignotent. Laissez la liste vide pour utiliser les six lumières de la simulation. Le clignotement est désactivé par défaut.",
+        "description": "Sélectionnez six éclairages distincts (lumières ou interrupteurs dédiés à l’éclairage) et un ou plusieurs volets ou un groupe. La simulation démarre désactivée. Seules les lumières sélectionnées clignotent. Laissez la liste vide pour utiliser les six lumières de la simulation. Le clignotement est désactivé par défaut.",
         "data": {
           "cuisine": "Cuisine",
           "bureau": "Bureau",
@@ -18,7 +18,7 @@
       },
       "reconfigure": {
         "title": "Simulation de présence",
-        "description": "Sélectionnez six éclairages distincts et un ou plusieurs volets ou un groupe. La simulation démarre désactivée. Seules les lumières sélectionnées clignotent. Laissez la liste vide pour utiliser les six lumières de la simulation. Le clignotement est désactivé par défaut.",
+        "description": "Sélectionnez six éclairages distincts (lumières ou interrupteurs dédiés à l’éclairage) et un ou plusieurs volets ou un groupe. La simulation démarre désactivée. Seules les lumières sélectionnées clignotent. Laissez la liste vide pour utiliser les six lumières de la simulation. Le clignotement est désactivé par défaut.",
         "data": {
           "cuisine": "Cuisine",
           "bureau": "Bureau",

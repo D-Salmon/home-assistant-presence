@@ -1,4 +1,5 @@
 """One cancellable timer, serialized with the presence scheduler."""
+import asyncio
 import logging
 
 DEFAULT_PANEL = "alarm_control_panel.somfy_home_alarm_maison"
@@ -40,9 +41,16 @@ class Alarm:
 
     async def pulse(self, on):
         try:
-            await self.rt.hass.services.async_call(
-                "light", "turn_on" if on else "turn_off",
-                {"entity_id": [s.entity_id for s in self.snapshot]}, blocking=True)
+            groups = {}
+            for state in self.snapshot:
+                domain = state.entity_id.split(".", 1)[0]
+                groups.setdefault(domain, []).append(state.entity_id)
+            await asyncio.gather(*(
+                self.rt.hass.services.async_call(
+                    domain, "turn_on" if on else "turn_off",
+                    {"entity_id": targets}, blocking=True)
+                for domain, targets in groups.items()
+            ))
         except Exception:
             _LOG.exception("Commande de clignotement impossible")
             await self.finish()

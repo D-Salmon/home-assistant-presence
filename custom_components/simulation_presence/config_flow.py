@@ -1,6 +1,7 @@
 """Local device selection."""
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 from .entities import DOMAIN
 from .alarm import DEFAULT_PANEL
@@ -26,17 +27,24 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(entry, data_updates=data)
             else:
                 return self.async_create_entry(title="Simulation de présence", data=data)
+        registry = er.async_get(self.hass)
+        excluded = [item.entity_id for item in registry.entities.values()
+                    if item.platform == DOMAIN and item.entity_id.startswith("switch.")]
+
+        def lighting(multiple=False):
+            return EntitySelector(EntitySelectorConfig(
+                filter=[{"domain": "light"}, {"domain": "switch"}],
+                exclude_entities=excluded, multiple=multiple))
+
         schema = vol.Schema({
-            vol.Required(key): EntitySelector(EntitySelectorConfig(
-                domain="cover" if key == "volets" else "light", multiple=key == "volets"
-            ))
-            for key in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3","volets")
+            vol.Required(key): lighting()
+            for key in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")
         })
         schema = schema.extend({
+            vol.Required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
             vol.Required("alarme", default=DEFAULT_PANEL): EntitySelector(
                 EntitySelectorConfig(domain="alarm_control_panel")),
-            vol.Optional("flash_lights"): EntitySelector(
-                EntitySelectorConfig(domain="light", multiple=True)),
+            vol.Optional("flash_lights"): lighting(multiple=True),
         })
         return self.async_show_form(step_id=step, errors=errors,
             data_schema=self.add_suggested_values_to_schema(schema, data or (entry.data if entry else {})))

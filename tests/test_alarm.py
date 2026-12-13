@@ -61,6 +61,18 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
                              ["light."+k for k in "abcdef"])
             await self.alarm.finish()
 
+    async def test_mixed_lights_and_switches(self):
+        self.rt.entry.data["flash_lights"] = ["switch.bureau","light.a","switch.bureau"]
+        await self.alarm.reconcile()
+        for action in ("turn_on", "turn_off"):
+            if action == "turn_off":
+                await self.timers.pop()[1](None)
+            self.command.assert_any_await("switch", action, {"entity_id":["switch.bureau"]}, blocking=True)
+            self.command.assert_any_await("light", action, {"entity_id":["light.a"]}, blocking=True)
+        self.panel = "disarmed"
+        await self.alarm.reconcile()
+        self.assertEqual([s.entity_id for s in self.restore.await_args.args[1]], ["switch.bureau","light.a"])
+
     async def test_no_alarm(self):
         for state in ("unknown","unavailable","pending","armed_away","armed_home","disarmed"):
             self.panel=state
