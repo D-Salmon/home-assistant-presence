@@ -46,14 +46,26 @@ class Detectors:
             return MODES[panel.state], True
         return None
 
+    @property
+    def has_phone(self):
+        return (self.rt.entry.data.get("phone") or "").startswith("mobile_app_")
+
+    async def notify_phone(self, text):
+        if not self.has_phone:
+            raise ValueError("Choisissez un téléphone dans Reconfigurer.")
+        await self.rt.hass.services.async_call(
+            "notify", self.rt.entry.data["phone"],
+            {"title": "Détecteurs", "message": text}, blocking=True)
+
+    async def test_phone(self):
+        await self.notify_phone("Test de notification · Simulation de présence. Aucune alarme déclenchée par ce test.")
+
     async def report(self, text):
         self.last = text
         self.refresh()
-        phone = self.rt.entry.data.get("phone", "")
-        if phone.startswith("mobile_app_"):
+        if self.has_phone:
             try:
-                await self.rt.hass.services.async_call(
-                    "notify", phone, {"title": "Détecteurs", "message": text}, blocking=True)
+                await self.notify_phone(text)
             except Exception:
                 _LOG.exception("Notification mobile non envoyée")
 

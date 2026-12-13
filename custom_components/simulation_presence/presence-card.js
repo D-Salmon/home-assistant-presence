@@ -84,7 +84,7 @@ class PresenceCard extends HTMLElement {
         input:checked{background:#007965}
         input:checked::before{transform:translateX(19px)}
         :focus-visible{outline:3px solid #2288dc;outline-offset:2px}
-        #test{background:var(--primary-color,#007ea5);color:var(--text-primary-color,white);width:100%;margin-top:12px}
+        #phone_test,#test{background:var(--primary-color,#007ea5);color:var(--text-primary-color,white);width:100%;margin-top:12px}
         :disabled{opacity:.55;cursor:default}
         p{font-size:14px;margin:12px 0 0}
         [role=alert]:not(:empty){background:var(--rose);color:var(--red);padding:10px;margin:8px 16px;border-radius:8px}
@@ -198,7 +198,14 @@ class PresenceCard extends HTMLElement {
       const result=document.createElement("p");
       result.id="detector_result";
       result.setAttribute("aria-live","polite");
-      panel.append(note,result);
+      const phone=document.createElement("button");
+      phone.id="phone_test";
+      phone.disabled=true;
+      phone.onclick=()=>this.testPhone();
+      const feedback=document.createElement("p");
+      feedback.id="phone_feedback";
+      feedback.setAttribute("role","status");
+      panel.append(note,result,phone,feedback);
     }
     if(this.page===2){
       const test=document.createElement("button");
@@ -215,7 +222,7 @@ class PresenceCard extends HTMLElement {
   set hass(hass){
     this.ha=hass;
     if(!this.ids.size || [...this.ids].some(([k,id])=>hass.states[id]?.attributes.simulation_presence_key!==k)
-       || this.ids.size<28){
+       || this.ids.size<29){
       this.ids.clear();
       for(const state of Object.values(hass.states)){
         const key=state.attributes.simulation_presence_key;
@@ -251,6 +258,13 @@ class PresenceCard extends HTMLElement {
     }
     this.el("configure").hidden=!(this.ha.user?.is_admin && get("simulation_presence")?.attributes.presence_entry_id);
     if(this.page===3){
+      const target=get("phone_test");
+      const configured=target?.attributes.phone_configured;
+      const phone=this.el("phone_test");
+      phone.disabled=!configured || target.state==="unavailable" || !!this.testingPhone;
+      phone.textContent=this.testingPhone?"Envoi en cours…":"Tester la notification";
+      this.el("phone_feedback").textContent=configured?(this.phoneFeedback||""):
+        "Choisissez un téléphone dans Reconfigurer → Téléphone à notifier.";
       const attrs=get("detectors")?.attributes||{};
       for(const [mode,title] of [["night","Nuit"],["away","Absence"]]){
         const b=this.el("sensors_"+mode);
@@ -404,6 +418,7 @@ class PresenceCard extends HTMLElement {
         const result=await this.ha.callApi("POST",this.flow,data,{"HA-Frontend-Base":location.origin});
         if(result.type==="abort" && result.reason==="reconfigure_successful"){
           this.flow=null;
+          this.phoneFeedback="";
           dialog.close();
         }else msg.textContent="Configuration refusée. Vérifiez les entités sélectionnées.";
       }catch(err){msg.textContent=err.message||"Enregistrement impossible.";}
@@ -413,6 +428,22 @@ class PresenceCard extends HTMLElement {
         if(!this.isConnected)this.cancelFlow();
       }
     };
+  }
+  async testPhone(){
+    const id=this.ids.get("phone_test");
+    if(this.testingPhone || !id || this.el("phone_test").disabled)return;
+    this.testingPhone=true;
+    this.phoneFeedback="";
+    this.sync();
+    try{
+      await this.ha.callService("button","press",{entity_id:id});
+      this.phoneFeedback="Demande envoyée. Vérifiez la réception sur votre téléphone.";
+    }catch(err){
+      this.phoneFeedback=err.message||"Envoi impossible. Vérifiez le téléphone configuré.";
+    }finally{
+      this.testingPhone=false;
+      this.sync();
+    }
   }
   async send(key,ctrl){
     const id=this.ids.get(key);

@@ -162,3 +162,5 @@ cards:
           name: Détecteurs supplémentaires
         - entity: select.presence_delai_detecteurs
           name: Délai avant alarme (s)
+        - entity: button.presence_test_notification
+          name: Tester la notification

@@ -103,3 +103,28 @@ class DetectorTests(unittest.IsolatedAsyncioTestCase):
         self.panel.state="disarmed"
         await self.pending.pop()[1](None)
         self.call.assert_not_awaited()
+
+    async def test_phone_only(self):
+        self.rt.settings["detectors"] = "Désactivés"
+        self.rt.entry.data["phone"] = "mobile_app_demo"
+        self.d.last = "previous"
+        await self.d.test_phone()
+        self.call.assert_awaited_once()
+        self.assertEqual(self.call.await_args.args[:2], ("notify", "mobile_app_demo"))
+        self.assertIn("Test de notification", self.call.await_args.args[2]["message"])
+        self.assertEqual(self.d.last, "previous")
+        self.assertFalse(self.pending)
+
+    async def test_no_phone(self):
+        for phone in ("none", "", None, "notify"):
+            self.rt.entry.data["phone"] = phone
+            with self.assertRaises(ValueError):
+                await self.d.test_phone()
+        self.call.assert_not_awaited()
+
+    async def test_notification_error(self):
+        self.rt.entry.data["phone"] = "mobile_app_demo"
+        self.call.side_effect = RuntimeError("offline")
+        with self.assertRaises(RuntimeError):
+            await self.d.test_phone()
+        self.call.assert_awaited_once()
