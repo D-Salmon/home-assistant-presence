@@ -31,7 +31,9 @@ alarm_control_panel:
 
 3. Dans **Reconfigurer**, conservez Somfy comme centrale principale et sélectionnez uniquement **Alarme locale** comme seconde centrale. Vérifiez les listes Nuit et Absence. Utilisez uniquement des sirènes d’intrusion dédiées. Vérifiez que les volets sélectionnés ne bloquent aucune issue de secours.
 4. Les deux centrales désarmées, vérifiez les capteurs avec **Test nuit** et **Test absence**. Ces tests vérifient les détections, sans valider le fonctionnement des sirènes.
-5. Choisissez **Détecteurs → Fonctionnement → Somfy + locale**. Armez ensuite **chaque centrale séparément**. Le bandeau supérieur commande Somfy. Touchez **Centrale locale** pour ouvrir les commandes natives de Home Assistant et saisir le PIN. Au retour, désarmez les deux. Ni une coupure ni une reconnexion ne synchronise les centrales. Le suivi automatique de la simulation reste lié à Somfy.
+5. Choisissez **Détecteurs → Fonctionnement → Somfy + locale**. Les trois boutons du bandeau commandent les deux centrales. Vérifiez les cibles et validez une fois. Saisissez les codes demandés dans les champs respectifs. Aucun code n’est mémorisé par la carte ni transmis à l’autre centrale.
+
+Les commandes sont envoyées en parallèle. Une centrale déjà dans le mode voulu est ignorée. Si une seule est disponible, la fenêtre précise laquelle sera commandée. Une commande peut réussir sur une seule centrale. Vérifiez les deux états après chaque action. La carte ne rejoue aucune commande à la reconnexion. La ligne locale reste accessible pour une correction individuelle. Les badges, claviers et applications externes ne synchronisent pas les centrales. Le suivi automatique de la simulation reste lié à Somfy.
 
 Chaque centrale armée utilise la liste de son propre mode. Les délais des détecteurs sont indépendants. Une perte de connexion Somfy n’annule pas le délai local. Chaque demande peut générer un message distinct avec le nom du capteur et de la centrale. La carte affiche les états rapportés par Home Assistant. Un état Somfy ancien peut rester visible pendant une panne.
 
@@ -43,7 +45,7 @@ Sans Internet, seuls les appareils et services réellement locaux restent utilis
 
 Activez **Activer avec l'alarme** dans les réglages généraux de la carte. Cette option est désactivée par défaut. La simulation démarre quand la centrale passe en mode Absence (`armed_away`), ou immédiatement si elle est déjà dans ce mode. Elle s’arrête au désarmement ou au passage à un autre mode stable comme Nuit. Une alerte en cours ou une perte de connexion ne change pas la simulation.
 
-**Activer la simulation** reste utilisable à tout moment. Le choix manuel est conservé jusqu’à la prochaine entrée ou sortie du mode Absence, y compris après un redémarrage si le mode reste identique. Désactiver le suivi laisse la simulation dans son état actuel. L’arrêt de la simulation cesse le pilotage sans changer les lumières ni les volets. Les boutons du bandeau commandent uniquement la centrale principale.
+**Activer la simulation** reste utilisable à tout moment. Le choix manuel est conservé jusqu’à la prochaine entrée ou sortie du mode Absence, y compris après un redémarrage si le mode reste identique. Désactiver le suivi laisse la simulation dans son état actuel. L’arrêt de la simulation cesse le pilotage sans changer les lumières ni les volets. Hors du mode Somfy + locale, le bandeau commande uniquement la centrale principale.
 
 Chaque changement effectif de la simulation envoie une notification aux appareils cochés dans **Reconfigurer → Téléphones à notifier**. Elle précise si le changement provient de la centrale ou d’une commande Home Assistant. Aucune notification si la liste est vide.
 
