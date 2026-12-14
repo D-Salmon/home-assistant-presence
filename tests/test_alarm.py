@@ -28,6 +28,27 @@ class AlarmTests(unittest.IsolatedAsyncioTestCase):
             hass=SimpleNamespace(states=states,services=SimpleNamespace(async_call=self.command)))
         self.alarm = Alarm(self.rt,self.later,self.restore)
 
+    async def test_alarm_shutters(self):
+        self.rt.settings.update(alerte=False, fermer_alarme=True)
+        self.rt.entry.data["volets"] = ["cover.a","cover.b","cover.a","cover.gate","cover.closed"]
+        self.rt.hass.states.get = lambda k: SimpleNamespace(
+            state="closed" if k.endswith("closed") else "open",
+            attributes={"device_class":"gate" if k.endswith("gate") else "shutter"})
+        self.panel = "armed_away"
+        self.assertFalse(await self.alarm.reconcile())
+        self.command.assert_not_awaited()
+        self.panel = "triggered"
+        for _ in range(2):
+            self.assertTrue(await self.alarm.reconcile())
+        self.assertEqual([x.args[2]["entity_id"] for x in self.command.await_args_list],
+                         ["cover.a","cover.b"])
+        self.panel = "disarmed"
+        self.assertFalse(await self.alarm.reconcile())
+        self.assertEqual(self.command.await_count,2)
+        self.panel = "triggered"
+        await self.alarm.reconcile()
+        self.assertEqual(self.command.await_count,4)
+
     def later(self, hass, delay, callback):
         self.timers.append((delay,callback))
         return lambda: self.timers.remove((delay,callback))

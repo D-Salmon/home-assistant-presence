@@ -78,7 +78,9 @@ class Runtime:
         return obj.state if obj else "unavailable"
 
     async def call(self, entity, action):
-        if self.stopped or self.alarm.requested() or not self.settings["simulation_presence"]:
+        if self.stopped or self.alarm.requested() or (
+                self.settings.get("fermer_alarme") and self.hass.states.is_state(self.alarm.panel, "triggered")
+        ) or not self.settings["simulation_presence"]:
             return
         try:
             await self.hass.services.async_call(entity.split(".")[0], action,

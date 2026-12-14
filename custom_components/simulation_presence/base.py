@@ -2,7 +2,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 
 ICONS = {
     "auto_absence": "mdi:shield-home",
@@ -11,6 +11,7 @@ ICONS = {
     "detector_delay": "mdi:timer-outline",
     "phone_test": "mdi:cellphone-message",
     "test": "mdi:lightbulb-alert",
+    "fermer_alarme": "mdi:window-shutter",
     "alerte": "mdi:alarm-light",
     "restaurer": "mdi:restore",
     "avant_crepuscule": "mdi:weather-sunset",

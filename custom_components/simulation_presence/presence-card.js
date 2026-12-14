@@ -12,7 +12,7 @@ const pages = [
   ["Volets", ["Semaine", ["sem_volets","Ouverture au plus tôt"], ["fermeture","Fermeture au plus tôt"]],
     ["Week-end", ["we_volets","Ouverture au plus tôt"], ["we_fermeture","Fermeture au plus tôt"]]],
   ["Alarme", ["Alerte lumineuse", ["alerte","Clignoter en cas d’alarme"], ["duree_on","Durée allumée"],
-    ["duree_off","Durée éteinte"], ["restaurer","Restaurer les lumières après l’alerte"]]],
+    ["duree_off","Durée éteinte"], ["restaurer","Restaurer les lumières après l’alerte"]], ["Volets", ["fermer_alarme","Fermer les volets en cas d’alarme"]]],
   ["Détecteurs", ["Détection supplémentaire", ["detectors","Fonctionnement"], ["detector_delay","Délai avant alarme"]]]
 ];
 
@@ -161,7 +161,7 @@ class PresenceCard extends HTMLElement {
     this.tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===this.page)));
     const row=(parent,key,label)=>{
       const l=document.createElement("label");
-      const toggle=["simulation_presence","auto_absence","avant_crepuscule","alerte","restaurer"].includes(key);
+      const toggle=["simulation_presence","auto_absence","avant_crepuscule","alerte","restaurer","fermer_alarme"].includes(key);
       const choice=["marge","intervalle","chambres_matin","chambres_soir","chambres_pas","duree_on","duree_off","detectors","detector_delay"].includes(key);
       const ctrl=document.createElement(choice?"select":"input");
       if(!choice) ctrl.type=toggle?"checkbox":"time";
@@ -181,7 +181,7 @@ class PresenceCard extends HTMLElement {
       const [tone,symbol]={
         sem_debut:["kitchen","silverware-fork-knife"],debut:["evening","weather-night"],
         chambres_matin:["room","bed"],sem_volets:["week","calendar-week"],
-        we_volets:["week","calendar-weekend"],alerte:["alarm","alarm-light"],detectors:["room","motion-sensor"]
+        fermer_alarme:["week","window-shutter"],we_volets:["week","calendar-weekend"],alerte:["alarm","alarm-light"],detectors:["room","motion-sensor"]
       }[rows[0][0]];
       heading.dataset.tone=tone;
       const icon=document.createElement("ha-icon");
@@ -235,7 +235,7 @@ class PresenceCard extends HTMLElement {
   set hass(hass){
     this.ha=hass;
     if(!this.ids.size || [...this.ids].some(([k,id])=>hass.states[id]?.attributes.simulation_presence_key!==k)
-       || this.ids.size<29){
+       || this.ids.size<30){
       this.ids.clear();
       for(const state of Object.values(hass.states)){
         const key=state.attributes.simulation_presence_key;

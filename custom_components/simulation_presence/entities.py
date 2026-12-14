@@ -5,6 +5,7 @@ SETTINGS = {
     'detectors': ('select', 'presence_detecteurs', 'Détecteurs supplémentaires', ['Désactivés','Test nuit','Test absence','Actif · Somfy']),
     'detector_delay': ('select', 'presence_delai_detecteurs', 'Délai avant déclenchement (s)', ['0','5','10','15','20','30','45','60']),
     'test': ('button', 'presence_test_alarme', 'Tester les lumières de l’alarme', []),
+    'fermer_alarme': ('switch', 'presence_fermer_alarme', 'Fermer les volets en cas d’alarme', []),
     'alerte': ('switch', 'presence_alerte', 'Clignotement sur alarme', []),
     'restaurer': ('switch', 'presence_restaurer', 'Restaurer les lumières après alerte', []),
     'duree_on': ('select', 'presence_duree_on', 'Durée allumée (s)', ['0.5','1','2','3','5','10']),

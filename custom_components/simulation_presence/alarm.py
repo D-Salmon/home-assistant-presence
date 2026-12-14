@@ -14,6 +14,7 @@ class Alarm:
         self.panel = runtime.entry.data.get("alarme", DEFAULT_PANEL)
         self.snapshot = None
         self.cancel = None
+        self.cover_cycle = False
         self.generation = 0
         self.stop_test = None
         self.sirens_started = set()
@@ -102,18 +103,49 @@ class Alarm:
                 return
         await self.rt.tick()
 
+    async def sync_covers(self):
+        if not self.rt.hass.states.is_state(self.panel, "triggered"):
+            if not any(self.rt.hass.states.is_state(self.panel, value)
+                       for value in ("unknown", "unavailable")):
+                self.cover_cycle = False
+            return False
+        enabled = self.rt.settings.get("fermer_alarme")
+        if self.rt.stopped or not enabled:
+            return False
+        if not self.cover_cycle:
+            self.cover_cycle = True
+            await self.close_shutters()
+        return True
+
+    async def close_shutters(self):
+        states = self.rt.hass.states
+        for entity in dict.fromkeys(self.rt.entry.data["volets"]):
+            if self.rt.stopped or not states.is_state(self.panel, "triggered"):
+                break
+            state = states.get(entity)
+            if (not entity.startswith("cover.") or not state
+                    or state.state not in ("open", "opening", "unknown")
+                    or state.attributes.get("device_class") not in (None, "shutter", "blind")):
+                continue
+            try:
+                await self.rt.hass.services.async_call(
+                    "cover", "close_cover", {"entity_id": entity}, blocking=False)
+            except Exception:
+                _LOG.exception("Fermeture impossible pour %s", entity)
+
     def requested(self):
         return not self.rt.stopped and (self.testing or (
             self.rt.settings["alerte"] and self.rt.hass.states.is_state(self.panel, "triggered")))
 
     async def reconcile(self):
         """Called only while holding the runtime lock."""
+        inhibit_schedule = await self.sync_covers()
         await self.sync_sirens()
         if self.testing and self.rt.hass.states.is_state(self.panel, "triggered"):
             await self.finish()
         if not self.requested():
             await self.finish()
-            return False
+            return inhibit_schedule
         if self.snapshot is None:
             data = self.rt.entry.data
             targets = data.get("flash_lights") or [
