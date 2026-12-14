@@ -58,13 +58,13 @@ class Detectors:
     def has_phone(self):
         return bool(phone_targets(self.rt.entry.data.get("phone")))
 
-    async def notify_phone(self, text):
+    async def notify_phone(self, text, title="Détecteurs"):
         targets = phone_targets(self.rt.entry.data.get("phone"))
         if not targets:
             raise ValueError("Choisissez un téléphone dans Reconfigurer.")
         results = await asyncio.gather(*(
             self.rt.hass.services.async_call(
-                "notify", target, {"title": "Détecteurs", "message": text}, blocking=True)
+                "notify", target, {"title": title, "message": text}, blocking=True)
             for target in targets
         ), return_exceptions=True)
         for result in results:

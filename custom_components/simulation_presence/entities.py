@@ -11,6 +11,7 @@ SETTINGS = {
     'duree_off': ('select', 'presence_duree_off', 'Durée éteinte (s)', ['0.5','1','2','3','5','10']),
     'avant_crepuscule': ('switch', 'presence_avant_crepuscule', 'Autoriser la soirée avant le coucher du soleil', []),
     'simulation_presence': ('switch', 'simulation_presence', 'Simulation de présence', []),
+    'auto_absence': ('switch', 'presence_auto_absence', "Activer avec l'alarme", []),
     'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets', 'Alarme', 'Détecteurs']),
     'chambres_matin': ('select', 'presence_chambres_matin', 'Chambres · Après ouverture (min)', ['30', '10', '15', '20', '45', '60']),
     'chambres_soir': ('select', 'presence_chambres_soir', 'Chambres · Durée minimale avant fermeture (min)', ['30', '10', '15', '20', '45', '60', '90']),

@@ -161,7 +161,7 @@ class PresenceCard extends HTMLElement {
     this.tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===this.page)));
     const row=(parent,key,label)=>{
       const l=document.createElement("label");
-      const toggle=["simulation_presence","avant_crepuscule","alerte","restaurer"].includes(key);
+      const toggle=["simulation_presence","auto_absence","avant_crepuscule","alerte","restaurer"].includes(key);
       const choice=["marge","intervalle","chambres_matin","chambres_soir","chambres_pas","duree_on","duree_off","detectors","detector_delay"].includes(key);
       const ctrl=document.createElement(choice?"select":"input");
       if(!choice) ctrl.type=toggle?"checkbox":"time";
@@ -174,6 +174,7 @@ class PresenceCard extends HTMLElement {
       this.controls.set(key,ctrl);
     };
     row(this.el("general"),"simulation_presence","Activer la simulation");
+    row(this.el("general"),"auto_absence","Activer avec l'alarme");
     row(this.el("general"),"marge","Marge aléatoire");
     for(const [title,...rows] of pages[this.page].slice(1)){
       const heading=document.createElement("h3");

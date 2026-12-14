@@ -6,6 +6,14 @@
 
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose quatre onglets, **Éclairage**, **Volets**, **Alarme** et **Détecteurs**. La simulation est désactivée à la première installation.
 
+## Activer avec l'alarme
+
+Activez **Activer avec l'alarme** dans les réglages généraux de la carte. Cette option est désactivée par défaut. La simulation démarre quand la centrale passe en mode Absence (`armed_away`), ou immédiatement si elle est déjà dans ce mode. Elle s’arrête au désarmement ou au passage à un autre mode stable comme Nuit. Une alerte en cours ou une perte de connexion ne change pas la simulation.
+
+**Activer la simulation** reste utilisable à tout moment. Le choix manuel est conservé jusqu’à la prochaine entrée ou sortie du mode Absence, y compris après un redémarrage si le mode reste identique. Désactiver le suivi laisse la simulation dans son état actuel. L’arrêt de la simulation cesse le pilotage sans changer les lumières ni les volets. La carte ne commande jamais l’armement ou le désarmement.
+
+Chaque changement effectif de la simulation envoie une notification aux appareils cochés dans **Reconfigurer → Téléphones à notifier**. Elle précise si le changement provient de la centrale ou d’une commande Home Assistant. Aucune notification si la liste est vide.
+
 ## Installation avec HACS
 
 1. Dans **HACS → ⋮ → Dépôts personnalisés**, ajoutez `https://github.com/D-Salmon/home-assistant-presence` avec le type **Intégration**.

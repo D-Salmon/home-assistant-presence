@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.helpers.event import async_track_time_change, async_track_state_change_event, async_call_later
 from homeassistant.helpers.state import async_reproduce_state
 from .alarm import Alarm
+from .away import update
 from .detectors import Detectors
 from homeassistant.util import dt
 from .planner import DEFAULTS, schedule, valid
@@ -68,11 +69,7 @@ class Runtime:
     async def change(self, key, value):
         if key in ("detectors", "detector_delay") and self.settings[key] != value:
             self.detectors.cancel()
-        self.settings[key] = value
-        self.hass.config_entries.async_update_entry(self.entry, options=dict(self.settings))
-        for name in (key, "valid"):
-            if name in self.entities:
-                self.entities[name].async_write_ha_state()
+        update(self, key, value)
         if key not in ("onglet", "detectors", "detector_delay"):
             await self.tick()
 
@@ -94,6 +91,8 @@ class Runtime:
             await self.call(self.entry.data[key], "turn_on" if on else "turn_off")
 
     async def tick(self, _now=None):
+        if not self.stopped:
+            update(self)
         async with self.lock:
             if self.stopped or await self.alarm.reconcile():
                 return

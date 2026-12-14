@@ -8,6 +8,8 @@ cards:
         label: Réglages généraux
       - entity: switch.simulation_presence
         name: Activer la simulation
+      - entity: switch.presence_auto_absence
+        name: Activer avec l'alarme
       - type: conditional
         conditions:
           - entity: binary_sensor.presence_horaires_valides

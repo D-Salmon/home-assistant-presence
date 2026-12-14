@@ -2,9 +2,10 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.5.1"
+VERSION = "1.6.0"
 
 ICONS = {
+    "auto_absence": "mdi:shield-home",
     "simulation_presence": "mdi:home-clock",
     "detectors": "mdi:motion-sensor",
     "detector_delay": "mdi:timer-outline",

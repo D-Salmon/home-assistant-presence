@@ -5,7 +5,7 @@ from random import Random
 DEFAULTS = dict(
     detectors="Désactivés", detector_delay="10",
     alerte=False, restaurer=True, duree_on='1', duree_off='1',
-    simulation_presence=False, avant_crepuscule=False, onglet="Éclairage",
+    simulation_presence=False, auto_absence=False, avant_crepuscule=False, onglet="Éclairage",
     sem_debut="07:00", sem_fin="08:30", sem_volets="07:00",
     we_debut="08:00", we_fin="09:30", we_volets="08:30",
     debut="18:00", repas="19:00", apres="20:30", fin="23:00", fin_weekend="23:00",
