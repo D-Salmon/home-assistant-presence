@@ -8,11 +8,23 @@ from .base import VERSION
 from homeassistant.const import Platform
 from homeassistant.helpers.event import async_track_time_change, async_track_state_change_event, async_call_later
 from homeassistant.helpers.state import async_reproduce_state
+import voluptuous as vol
+from homeassistant.helpers import config_validation as cv
+from .entities import DOMAIN
+from .master import Master
 from .alarm import Alarm
 from .away import update
 from .detectors import Detectors
 from homeassistant.util import dt
 from .planner import DEFAULTS, schedule, valid
+
+CONFIG_SCHEMA = vol.Schema({
+    DOMAIN: vol.Schema({
+        vol.Required("master_panel"): cv.entity_id,
+        vol.Required("local_panel"): cv.entity_id,
+        vol.Required("local_code"): vol.All(str, vol.Length(min=1)),
+    })
+}, extra=vol.ALLOW_EXTRA)
 
 PLATFORMS = [Platform.BUTTON, Platform.SWITCH, Platform.SELECT, Platform.TIME, Platform.BINARY_SENSOR]
 MAIN = ("couloir", "cuisine", "bureau")
@@ -21,6 +33,7 @@ _LOG = logging.getLogger(__name__)
 
 async def async_setup(hass, config):
     """Serve the bundled Lovelace card once, including after entry reloads."""
+    hass.data[DOMAIN] = config.get(DOMAIN, {})
     path = Path(__file__).parent / "presence-card.js"
     url = "/simulation_presence/presence-card.js"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(path), False)])
@@ -38,6 +51,9 @@ async def async_setup_entry(hass, entry):
     if runtime.local:
         entry.async_on_unload(async_track_state_change_event(
             hass, runtime.local.watch, runtime.local.event))
+    if runtime.master.enabled:
+        entry.async_on_unload(async_track_state_change_event(
+            hass, [runtime.alarm.panel], runtime.master.event))
     await runtime.tick()
     return True
 
@@ -69,6 +85,7 @@ class Runtime:
         self.stopped = False
         self.entities = {}
         self.alarm = Alarm(self, async_call_later, async_reproduce_state)
+        self.master = Master(self, hass.data.get(DOMAIN))
         self.detectors = Detectors(self, async_call_later)
         self.local = Detectors(self, async_call_later, local=True) if self.alarm.local_panel else None
 

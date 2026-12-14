@@ -57,6 +57,9 @@ class Setting:
             attrs.update(night_count=len(detectors.groups["night"]),
                          away_count=len(detectors.groups["away"]),
                          panel=detectors.panel, last_detection=detectors.last,
+                         master_configured=self.rt.master.configured,
+                         master_enabled=self.rt.master.enabled,
+                         master_issue=self.rt.master.issue,
                          local_panel=self.rt.alarm.local_panel,
                          local_detection=self.rt.local.last if self.rt.local else "")
         if self.key == "phone_test":

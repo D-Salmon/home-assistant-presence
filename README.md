@@ -6,7 +6,26 @@
 
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose quatre onglets, **Éclairage**, **Volets**, **Alarme** et **Détecteurs**. La simulation est désactivée à la première installation.
 
-## Deux centrales en parallèle (2.0.0)
+## Somfy maître avec Alarmo (2.1.0)
+
+Si Alarmo est installé, utilisez-le directement comme centrale locale. Dans **Reconfigurer**, sélectionnez Somfy en premier et Alarmo comme centrale locale. Vérifiez les modes Nuit et Absence et configurez dans Alarmo un utilisateur dédié avec un code autorisé à armer et désarmer.
+
+Dans `secrets.yaml`, ajoutez une clé `alarmo_suivi_pin` avec ce code entre guillemets. Gardez-le privé. Le fichier contient le code en clair. Limitez l’accès aux fichiers et sauvegardes. Dans `configuration.yaml`, ajoutez ce bloc en adaptant les identifiants aux entités sélectionnées.
+
+```yaml
+simulation_presence:
+  master_panel: alarm_control_panel.somfy_home_alarm_maison
+  local_panel: alarm_control_panel.alarmo
+  local_code: !secret alarmo_suivi_pin
+```
+
+Vérifiez la configuration, redémarrez Home Assistant et actualisez le tableau de bord. Avec les deux centrales désarmées, choisissez **Détecteurs → Fonctionnement → Somfy + locale**. Vérifiez la mention **Somfy maître**. Le bandeau commande alors uniquement Somfy. Les changements reçus vers Nuit, Absence ou Désactivée entraînent une demande correspondante à Alarmo, même lorsque la simulation est arrêtée.
+
+**Conséquence du suivi** : toute transition acceptée de l’entité Somfy vers l’état désarmé peut désarmer Alarmo, y compris depuis une automatisation. Home Assistant ne peut pas authentifier la provenance du changement ni distinguer à coup sûr un événement retardé d’un événement récent. Réservez cette option aux installations où les commandes et états de Somfy sont fiables et les accès à Home Assistant maîtrisés.
+
+Le suivi fonctionne à sens unique. Le démarrage et le retour direct d’un état indisponible ou inconnu ne déclenchent aucune synchronisation. Si Somfy est hors ligne ou qu’Alarmo refuse une commande, contrôlez et corrigez la centrale locale avec son bouton. Aucune commande n’est rejouée automatiquement. Les badges et le clavier nécessitent que Somfy transmette la transition à Home Assistant. Vérifiez les deux états après chaque essai.
+
+## Deux centrales en parallèle sans suivi automatique
 
 L’ajout de la centrale locale est facultatif. Les configurations existantes restent inchangées.
 

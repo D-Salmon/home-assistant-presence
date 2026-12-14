@@ -69,5 +69,14 @@ assert(card.el('alarmError').textContent.includes('Somfy'));
 assert(card.el('jointResult').textContent.includes('Somfy'));
 assert.equal(card.el('off').disabled,false);
 p.state='disarmed';card.sync();assert.equal(card.el('jointResult').textContent,'');
-console.log('OK commandes groupées');
+states['select.fake'].attributes.master_enabled=true;
+states['select.fake'].attributes.master_configured=true;
+hass.callService=async(...args)=>calls.push(args);
+card.sync();
+assert(card.el('localNote').textContent.includes('Somfy maître'));
+await card.el('away').onclick();
+assert.equal(calls.length,1);
+assert.equal(calls.pop()[2].entity_id,id);
+assert.equal(dlg.open,false);
+console.log('OK commandes groupées et Somfy maître');
 })().catch(e=>{console.error(e);process.exitCode=1})

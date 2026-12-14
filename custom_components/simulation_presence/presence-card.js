@@ -259,7 +259,7 @@ class PresenceCard extends HTMLElement {
         panel.append(b);
       }
       const note=document.createElement("p");
-      note.textContent="Liste vide : aucune détection dans ce mode. Les tests fonctionnent centrale désarmée, sans sirène. En mode Somfy + locale, chaque centrale surveille les détecteurs de son propre mode. Les trois boutons du bandeau commandent les deux centrales.";
+      note.textContent="Liste vide : aucune détection dans ce mode. Les tests fonctionnent centrale désarmée, sans sirène. En mode Somfy + locale, chaque centrale surveille les détecteurs de son propre mode. Avec Somfy maître, la centrale locale suit les changements de mode reçus de Somfy.";
       const result=document.createElement("p");
       result.id="detector_result";
       result.setAttribute("aria-live","polite");
@@ -314,10 +314,14 @@ class PresenceCard extends HTMLElement {
     const localId=detector?.attributes.local_panel;
     const local=this.ha.states[localId];
     const parallel=detector?.state==="Somfy + locale";
+    const master=parallel && detector?.attributes.master_enabled;
+    const mismatch=parallel && detector?.attributes.master_configured && !master;
     this.el("localArea").hidden=!localId&&!parallel;
     this.el("localState").textContent=labels[local?.state]||"Indisponible";
     this.el("localControl").disabled=!localId||!labels[local?.state];
     const notes=[];
+    if(mismatch)notes.push("Somfy maître inactif. Vérifiez les identifiants configurés.");
+    if(master && detector.attributes.master_issue && state!==local?.state)notes.push(detector.attributes.master_issue);
     if(!localId)notes.push("Sélectionnez une centrale locale dans Reconfigurer.");
     else if(!labels[local?.state])notes.push("Centrale locale indisponible.");
     else {
@@ -329,14 +333,16 @@ class PresenceCard extends HTMLElement {
     const alert=[state,local?.state].includes("triggered");
     if(alert)notes.unshift("Alarme déclenchée.");
     this.el("localNote").dataset.warn=String(!!notes.length);
-    this.el("localNote").textContent=[...notes,parallel && localId ?
+    this.el("localNote").textContent=[...notes,master ?
+      (["armed_away","armed_night","disarmed"].includes(state) && state===local?.state ?
+        "Somfy maître · Centrales synchronisées" : "Somfy maître") : parallel && localId && !mismatch ?
       (["armed_away","armed_night","disarmed"].includes(state) && state===local?.state ?
         "Centrales synchronisées · Commande groupée" : "Commande groupée") : ""].filter(Boolean).join(" ");
     const badge=this.el("central");
     badge.dataset.state=state||"unavailable";
     badge.textContent=this.sendingAlarm?"Envoi…":labels[state]||"Indisponible";
     this.el("panelName").textContent=/somfy/i.test(entity+" "+attrs.friendly_name)?"Somfy Home Alarm":attrs.friendly_name||"Alarme";
-    this.jointPanels=parallel && localId && localId!==entity ?
+    this.jointPanels=parallel && !master && !mismatch && localId && localId!==entity ?
       [{id:entity,name:"Somfy",panel},{id:localId,name:local?.attributes.friendly_name||"Centrale locale",panel:local}] : null;
     for(const [id,target,,flag] of this.modes){
       const button=this.el(id);
@@ -714,7 +720,7 @@ class PresenceCard extends HTMLElement {
         this.el("error").textContent="Reconfigurer · Choisissez une centrale locale disponible avec code PIN et déclenchement.";
         this.sync();return;
       }
-      if(!window.confirm("Grouper les commandes du bandeau et autoriser les détecteurs à déclencher chaque centrale selon son mode ?")){
+      if(!window.confirm("Autoriser les détecteurs à déclencher chaque centrale selon son mode et activer le pilotage des deux centrales ?")){
         this.sync();return;
       }
       this.el("error").textContent="";
