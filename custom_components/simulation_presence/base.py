@@ -2,7 +2,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.6.1"
+VERSION = "1.6.2"
 
 ICONS = {
     "auto_absence": "mdi:shield-home",

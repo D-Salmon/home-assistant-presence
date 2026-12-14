@@ -69,8 +69,7 @@ class PresenceCard extends HTMLElement {
         h3[data-tone=kitchen]{color:var(--amber);background:var(--gold)}
         h3[data-tone=evening]{color:var(--teal);background:var(--mint)}
         h3[data-tone=room]{color:var(--violet);background:var(--lilac)}
-        h3[data-tone=alarm]{color:var(--ink);background:none;padding:0 0 5px;font-weight:500}
-        h3[data-tone=alarm] ha-icon{display:none}
+        h3[data-tone=alarm]{color:var(--red);background:var(--rose)}
         #panel[data-page="2"] input[type=checkbox]{appearance:auto;width:22px;height:22px;accent-color:var(--primary-color,#008db9);border-radius:0}
         #panel[data-page="2"] input[type=checkbox]::before{display:none}
         #panel[data-page="2"] select{width:auto;border:none;font-weight:400}
