@@ -6,11 +6,44 @@
 
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose quatre onglets, **Éclairage**, **Volets**, **Alarme** et **Détecteurs**. La simulation est désactivée à la première installation.
 
+## Deux centrales en parallèle (2.0.0)
+
+L’ajout de la centrale locale est facultatif. Les configurations existantes restent inchangées.
+
+1. Créez un code numérique personnel entre guillemets sous la clé `alarme_locale_pin` dans `secrets.yaml`. Gardez ce code chez vous.
+2. Ajoutez cet exemple de [centrale manuelle Home Assistant](https://www.home-assistant.io/integrations/manual/) dans `configuration.yaml`. Si la rubrique existe déjà, complétez sa liste. Vérifiez la configuration et redémarrez Home Assistant.
+
+```yaml
+alarm_control_panel:
+  - platform: manual
+    name: Alarme locale
+    code: !secret alarme_locale_pin
+    code_arm_required: true
+    arming_time: 30
+    delay_time: 0
+    trigger_time: 60
+    disarm_after_trigger: false
+    disarmed:
+      trigger_time: 0
+    armed_night:
+      arming_time: 0
+```
+
+3. Dans **Reconfigurer**, conservez Somfy comme centrale principale et sélectionnez uniquement **Alarme locale** comme seconde centrale. Vérifiez les listes Nuit et Absence. Utilisez uniquement des sirènes d’intrusion dédiées. Vérifiez que les volets sélectionnés ne bloquent aucune issue de secours.
+4. Les deux centrales désarmées, vérifiez les capteurs avec **Test nuit** et **Test absence**. Ces tests vérifient les détections, sans valider le fonctionnement des sirènes.
+5. Choisissez **Détecteurs → Fonctionnement → Somfy + locale**. Armez ensuite **chaque centrale séparément**. Le bandeau supérieur commande Somfy. Touchez **Centrale locale** pour ouvrir les commandes natives de Home Assistant et saisir le PIN. Au retour, désarmez les deux. Ni une coupure ni une reconnexion ne synchronise les centrales. Le suivi automatique de la simulation reste lié à Somfy.
+
+Chaque centrale armée utilise la liste de son propre mode. Les délais des détecteurs sont indépendants. Une perte de connexion Somfy n’annule pas le délai local. Chaque demande peut générer un message distinct avec le nom du capteur et de la centrale. La carte affiche les états rapportés par Home Assistant. Un état Somfy ancien peut rester visible pendant une panne.
+
+Une alerte `triggered` de l’une ou l’autre centrale configurée commande les sorties partagées activées, même si la simulation est arrêtée. Deux alertes qui se chevauchent partagent un cycle. Le délai de 30 secondes de l’exemple concerne la sortie en mode Absence. Le délai d’entrée se règle dans la carte. Après 60 secondes d’alerte, la centrale locale revient au mode armé précédent.
+
+Sans Internet, seuls les appareils et services réellement locaux restent utilisables. Home Assistant, son réseau local et la passerelle Zigbee doivent rester opérationnels. Les notifications mobiles ne sont pas garanties. Les IntelliTAG et les sirènes propriétaires restent dépendants de leur propre centrale. Ne comptez pas sur Home Assistant pour les piloter hors ligne.
+
 ## Activer avec l'alarme
 
 Activez **Activer avec l'alarme** dans les réglages généraux de la carte. Cette option est désactivée par défaut. La simulation démarre quand la centrale passe en mode Absence (`armed_away`), ou immédiatement si elle est déjà dans ce mode. Elle s’arrête au désarmement ou au passage à un autre mode stable comme Nuit. Une alerte en cours ou une perte de connexion ne change pas la simulation.
 
-**Activer la simulation** reste utilisable à tout moment. Le choix manuel est conservé jusqu’à la prochaine entrée ou sortie du mode Absence, y compris après un redémarrage si le mode reste identique. Désactiver le suivi laisse la simulation dans son état actuel. L’arrêt de la simulation cesse le pilotage sans changer les lumières ni les volets. La carte ne commande jamais l’armement ou le désarmement.
+**Activer la simulation** reste utilisable à tout moment. Le choix manuel est conservé jusqu’à la prochaine entrée ou sortie du mode Absence, y compris après un redémarrage si le mode reste identique. Désactiver le suivi laisse la simulation dans son état actuel. L’arrêt de la simulation cesse le pilotage sans changer les lumières ni les volets. Les boutons du bandeau commandent uniquement la centrale principale.
 
 Chaque changement effectif de la simulation envoie une notification aux appareils cochés dans **Reconfigurer → Téléphones à notifier**. Elle précise si le changement provient de la centrale ou d’une commande Home Assistant. Aucune notification si la liste est vide.
 
@@ -53,7 +86,7 @@ Ouvrez **Alarme → Tester les lumières · 6 s**. Les lumières sélectionnées
 
 Dans la fiche de l’intégration, ouvrez **⋮ → Reconfigurer** pour choisir la centrale et les éclairages de l’alerte. La centrale proposée est `alarm_control_panel.somfy_home_alarm_maison`. Dans **Lumières de l’alerte**, sélectionnez toutes les lumières à faire clignoter. Seules celles de cette liste participent à l’alerte. Si la liste est vide, les six lumières de la simulation sont utilisées. Après une mise à jour depuis la version 1.1.1, vérifiez votre sélection. Pour une mise à jour depuis la version 1.0, remplacez aussi la carte et redémarrez Home Assistant.
 
-Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. Seul le mode **Actif · Somfy** des détecteurs peut demander un déclenchement réel. L’intégration n’arme et ne désarme jamais la centrale.
+Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. Les modes **Actif · Somfy** et **Somfy + locale** autorisent les détecteurs à demander un déclenchement réel.
 
 L’onglet **Alarme** active le clignotement indépendamment de la simulation. Par défaut, il est désactivé. Lors du déclenchement, la simulation se suspend. Les lampes disponibles alternent ensemble, une seconde allumées et une seconde éteintes par défaut. Les délais réels dépendent des appareils. Sélectionnez des éclairages adaptés et évitez le clignotement en présence de personnes photosensibles.
 

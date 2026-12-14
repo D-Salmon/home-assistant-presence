@@ -24,7 +24,13 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if data:
             if len({data[k] for k in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")}) != 6 or not data["volets"]:
                 errors["base"] = "duplicate"
+            elif entry and entry.options.get("detectors") == "Somfy + locale" and not data.get("local_panel"):
+                errors["base"] = "local_panel"
+            elif data.get("local_panel") and (len(data["local_panel"]) != 1
+                    or data["alarme"] in data["local_panel"]):
+                errors["base"] = "local_panel"
             elif entry:
+                data.setdefault("local_panel", [])
                 for key in ("flash_lights","sirens","sensors_night","sensors_away"):
                     data.setdefault(key, [])
                 data.setdefault("phone", [])
@@ -62,6 +68,8 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
             required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
             vol.Required("alarme", default=entry.data.get("alarme", DEFAULT_PANEL) if entry else DEFAULT_PANEL): EntitySelector(
                 EntitySelectorConfig(domain="alarm_control_panel")),
+            sensors("local_panel"): EntitySelector(EntitySelectorConfig(
+                domain="alarm_control_panel", multiple=True)),
             sensors("sirens"): EntitySelector(EntitySelectorConfig(domain="siren", multiple=True)),
             sensors("flash_lights"): lighting(multiple=True),
             sensors("sensors_night"): EntitySelector(EntitySelectorConfig(

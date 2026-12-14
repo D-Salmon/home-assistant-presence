@@ -2,7 +2,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
 
-VERSION = "1.7.1"
+VERSION = "2.0.0"
 
 ICONS = {
     "auto_absence": "mdi:shield-home",
@@ -56,7 +56,9 @@ class Setting:
             detectors = self.rt.detectors
             attrs.update(night_count=len(detectors.groups["night"]),
                          away_count=len(detectors.groups["away"]),
-                         panel=detectors.panel, last_detection=detectors.last)
+                         panel=detectors.panel, last_detection=detectors.last,
+                         local_panel=self.rt.alarm.local_panel,
+                         local_detection=self.rt.local.last if self.rt.local else "")
         if self.key == "phone_test":
             attrs["phone_configured"] = self.rt.detectors.has_phone
         if self.key == "test":

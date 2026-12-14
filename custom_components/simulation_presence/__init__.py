@@ -32,9 +32,12 @@ async def async_setup_entry(hass, entry):
     runtime = entry.runtime_data = Runtime(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     runtime.cancel = async_track_time_change(hass, runtime.tick, second=0)
-    runtime.unsub = async_track_state_change_event(hass, [runtime.alarm.panel], runtime.tick)
+    runtime.unsub = async_track_state_change_event(hass, runtime.alarm.panels, runtime.tick)
     runtime.unsub_detectors = async_track_state_change_event(
         hass, runtime.detectors.watch, runtime.detectors.event)
+    if runtime.local:
+        entry.async_on_unload(async_track_state_change_event(
+            hass, runtime.local.watch, runtime.local.event))
     await runtime.tick()
     return True
 
@@ -42,6 +45,8 @@ async def async_unload_entry(hass, entry):
     rt = entry.runtime_data
     rt.stopped = True
     rt.detectors.cancel()
+    if rt.local:
+        rt.local.cancel()
     async with rt.lock:
         await rt.alarm.stop_sirens()
         await rt.alarm.finish()
@@ -65,10 +70,13 @@ class Runtime:
         self.entities = {}
         self.alarm = Alarm(self, async_call_later, async_reproduce_state)
         self.detectors = Detectors(self, async_call_later)
+        self.local = Detectors(self, async_call_later, local=True) if self.alarm.local_panel else None
 
     async def change(self, key, value):
         if key in ("detectors", "detector_delay") and self.settings[key] != value:
             self.detectors.cancel()
+            if self.local:
+                self.local.cancel()
         update(self, key, value)
         if key not in ("onglet", "detectors", "detector_delay"):
             await self.tick()
@@ -79,7 +87,7 @@ class Runtime:
 
     async def call(self, entity, action):
         if self.stopped or self.alarm.requested() or (
-                self.settings.get("fermer_alarme") and self.hass.states.is_state(self.alarm.panel, "triggered")
+                self.settings.get("fermer_alarme") and self.alarm.triggered()
         ) or not self.settings["simulation_presence"]:
             return
         try:

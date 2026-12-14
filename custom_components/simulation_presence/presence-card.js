@@ -65,6 +65,12 @@ class PresenceCard extends HTMLElement {
         #modes button:nth-child(2){background:var(--lilac);color:var(--violet);--mode:#6138a5}
         #modes button:nth-child(3){background:var(--rose);color:var(--red);--mode:#ac2944}
         #modes button[aria-pressed=true]:disabled{background:var(--mode);color:white;opacity:1;cursor:default}
+        #localArea[hidden]{display:none}
+        #localArea{margin:0 16px 12px}
+        #localControl{width:100%;padding:10px 12px;background:var(--sky);color:var(--blue)}
+        #localState{margin-left:auto}
+        #localNote{font-size:13px;margin:6px 0 0}
+        #localNote[data-warn=true]{color:var(--red);font-weight:600}
         #simulation{align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-bottom:4px}
         #simulation h2{font-size:16px}
         #simulation ha-icon{color:var(--blue);--mdc-icon-size:22px}
@@ -147,6 +153,13 @@ class PresenceCard extends HTMLElement {
         <button id="night" disabled><ha-icon icon="mdi:weather-night"></ha-icon>Nuit</button>
         <button id="away" disabled><ha-icon icon="mdi:lock-outline"></ha-icon>Absence</button>
       </div>
+      <div id="localArea" hidden>
+        <button id="localControl" type="button" aria-label="Piloter la centrale locale">
+          <ha-icon icon="mdi:shield-home-outline"></ha-icon>Centrale locale
+          <span id="localState" aria-live="polite"></span><ha-icon icon="mdi:chevron-right"></ha-icon>
+        </button>
+        <div id="localNote" role="status"></div>
+      </div>
       <div id="alarmError" role="alert"></div>
       <div id="simulation"><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
       <span id="status" aria-live="polite"></span></div><div id="general"></div>
@@ -157,6 +170,11 @@ class PresenceCard extends HTMLElement {
       <div class="actions"><button type="button" id="dismiss">Annuler</button><button type="submit" id="save">Valider</button></div></form></dialog>
       <div role="alert" id="error"></div></ha-card>`;
     this.el = id => this.shadowRoot.getElementById(id);
+    this.el("localControl").onclick=()=>{
+      const entityId=this.ha.states[this.ids.get("detectors")]?.attributes.local_panel;
+      if(entityId && !this.el("localControl").disabled)
+        this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId},bubbles:true,composed:true}));
+    };
     this.modes=[
       ["off","disarmed","alarm_disarm",0],
       ["night","armed_night","alarm_arm_night",4],
@@ -229,7 +247,7 @@ class PresenceCard extends HTMLElement {
         panel.append(b);
       }
       const note=document.createElement("p");
-      note.textContent="Liste vide : aucune détection dans ce mode. Les tests fonctionnent centrale désarmée, sans sirène. En mode Actif · Somfy, seule la liste correspondant à l’armement réel déclenche une demande d’alarme.";
+      note.textContent="Liste vide : aucune détection dans ce mode. Les tests fonctionnent centrale désarmée, sans sirène. En mode Somfy + locale, chaque centrale surveille les détecteurs de son propre mode. Armez et désarmez les deux séparément.";
       const result=document.createElement("p");
       result.id="detector_result";
       result.setAttribute("aria-live","polite");
@@ -280,6 +298,24 @@ class PresenceCard extends HTMLElement {
     const labels={disarmed:"Désactivée",armed_night:"Mode nuit",armed_away:"Mode absence",
       armed_home:"À domicile",armed_vacation:"Vacances",armed_custom_bypass:"Personnalisé",
       arming:"Armement…",disarming:"Désarmement…",pending:"Préalerte",triggered:"Déclenchée"};
+    const detector=this.ha.states[this.ids.get("detectors")];
+    const localId=detector?.attributes.local_panel;
+    const local=this.ha.states[localId];
+    const parallel=detector?.state==="Somfy + locale";
+    this.el("localArea").hidden=!localId&&!parallel;
+    this.el("localState").textContent=labels[local?.state]||"Indisponible";
+    this.el("localControl").disabled=!localId||!labels[local?.state];
+    const notes=[];
+    if(!localId)notes.push("Sélectionnez une centrale locale dans Reconfigurer.");
+    else if(!labels[local?.state])notes.push("Centrale locale indisponible.");
+    else {
+      if(!local.attributes.code_format)notes.push("Code de désarmement local à vérifier.");
+      if(!labels[state])notes.push("État Somfy indisponible.");
+      else if(state!==local.state)notes.push("États différents. Commandes indépendantes.");
+    }
+    if(!parallel)notes.push("Détecteurs locaux inactifs. Choisissez Somfy + locale.");
+    this.el("localNote").dataset.warn=String(!!notes.length);
+    this.el("localNote").textContent=notes.join(" ")||"Commandes indépendantes · Détecteurs en parallèle";
     const badge=this.el("central");
     badge.dataset.state=state||"unavailable";
     badge.textContent=this.sendingAlarm?"Envoi…":labels[state]||"Indisponible";
@@ -358,7 +394,7 @@ class PresenceCard extends HTMLElement {
       }
       const state=this.ha.states[attrs.panel]?.state;
       const label={armed_away:"Absence",armed_night:"Nuit",disarmed:"Désarmée",triggered:"Alarme déclenchée"}[state];
-      this.el("detector_result").textContent="Centrale : "+(label||"hors des modes surveillés")+(attrs.last_detection?" — "+attrs.last_detection:"");
+      this.el("detector_result").textContent="Centrale : "+(label||"hors des modes surveillés")+(attrs.last_detection?" — "+attrs.last_detection:"")+(attrs.local_detection?" · "+attrs.local_detection:"");
     }
     const test=this.el("test");
     if(test){
@@ -411,7 +447,7 @@ class PresenceCard extends HTMLElement {
     const inputs=this.el("inputs"), dialog=this.el("settings"), form=this.el("form");
     inputs.replaceChildren();
     const names={cuisine:"Cuisine",bureau:"Bureau",couloir:"Couloir",chambre_1:"Chambre 1",
-      chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
+      local_panel:"Centrale locale avec PIN (une seule, facultative)",chambre_2:"Chambre 2",chambre_3:"Chambre 3",volets:"Volets",alarme:"Centrale d’alarme",
       sirens:"Sirènes supplémentaires",flash_lights:"Lumières de l’alerte",sensors_night:"Détecteurs nuit",
       sensors_away:"Détecteurs absence",phone:"Téléphones à notifier"};
     const dedicated=focusKey==="sirens"||focusKey==="sensors_night"||focusKey==="sensors_away";
@@ -441,9 +477,9 @@ class PresenceCard extends HTMLElement {
       }
       const sensor=key.startsWith("sensors_");
       const mobile=key==="phone";
-      const domains=key==="sirens"?["siren"]:sensor?["binary_sensor"]:key==="volets"?["cover"]:key==="alarme"?["alarm_control_panel"]:["light","switch"];
+      const domains=key==="sirens"?["siren"]:sensor?["binary_sensor"]:key==="volets"?["cover"]:(key==="alarme"||key==="local_panel")?["alarm_control_panel"]:["light","switch"];
       const ids=mobile?Object.keys(this.ha.services?.notify||{}).filter(x=>x.startsWith("mobile_app_")):items.filter(id=>domains.includes(id.split(".")[0])&&(!sensor||eligible(id)));
-      const multiple=key==="sirens"||mobile||sensor||key==="volets"||key==="flash_lights";
+      const multiple=key==="local_panel"||key==="sirens"||mobile||sensor||key==="volets"||key==="flash_lights";
       if(!multiple){
         const label=document.createElement("label"), caption=document.createElement("span");
         const select=document.createElement("select");
@@ -473,6 +509,11 @@ class PresenceCard extends HTMLElement {
         hint.textContent="Mouvement, présence et ouverture · Seul le passage de off à on est pris en compte.";
         if(!ids.length)hint.textContent+=" Aucun détecteur compatible trouvé.";
         details.append(hint);
+      }
+      if(key==="local_panel"){
+        const info=document.createElement("p");
+        info.textContent="Sélectionnez une centrale autonome Home Assistant, distincte de Somfy. Son armement et son désarmement restent indépendants.";
+        details.append(info);
       }
       if(key==="sirens"){
         const info=document.createElement("p");
@@ -505,6 +546,12 @@ class PresenceCard extends HTMLElement {
       if(this.saving||!this.flow)return;
       const data=Object.fromEntries(Object.entries(read).map(([k,get])=>[k,get()]));
       const msg=this.el("message");
+      if(!data.local_panel.length && this.ha.states[this.ids.get("detectors")]?.state==="Somfy + locale"){
+        msg.textContent="Quittez le mode Somfy + locale avant de retirer la centrale locale.";return;
+      }
+      if(data.local_panel.length>1||data.local_panel.includes(data.alarme)){
+        msg.textContent="Choisissez une seule centrale locale distincte de Somfy.";return;
+      }
       if(!data.volets.length){msg.textContent="Sélectionnez au moins un volet.";return;}
       if(new Set([data.cuisine,data.bureau,data.couloir,data.chambre_1,data.chambre_2,data.chambre_3]).size!==6){msg.textContent="Choisissez six éclairages distincts.";return;}
       this.saving=true;
@@ -543,6 +590,17 @@ class PresenceCard extends HTMLElement {
   async send(key,ctrl){
     const id=this.ids.get(key);
     if(!id) return;
+    if(key==="detectors" && ctrl.value==="Somfy + locale"){
+      const local=this.ha.states[this.ha.states[id]?.attributes.local_panel];
+      if(!local || !local.attributes.code_format || !(local.attributes.supported_features & 8)){
+        this.el("error").textContent="Reconfigurer · Choisissez une centrale locale disponible avec code PIN et déclenchement.";
+        this.sync();return;
+      }
+      if(!window.confirm("Autoriser les détecteurs à déclencher les deux centrales selon leurs armements respectifs ?")){
+        this.sync();return;
+      }
+      this.el("error").textContent="";
+    }
     if(key==="detectors" && ctrl.value==="Actif · Somfy" &&
        !window.confirm("Autoriser les détecteurs sélectionnés à déclencher réellement l’alarme Somfy quand la centrale est armée en Nuit ou Absence ?")){
       this.sync();return;

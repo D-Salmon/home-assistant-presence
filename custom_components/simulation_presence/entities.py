@@ -2,7 +2,7 @@
 DOMAIN = "simulation_presence"
 SETTINGS = {
     'phone_test': ('button', 'presence_test_notification', 'Tester la notification', []),
-    'detectors': ('select', 'presence_detecteurs', 'Détecteurs supplémentaires', ['Désactivés','Test nuit','Test absence','Actif · Somfy']),
+    'detectors': ('select', 'presence_detecteurs', 'Détecteurs supplémentaires', ['Désactivés','Test nuit','Test absence','Actif · Somfy','Somfy + locale']),
     'detector_delay': ('select', 'presence_delai_detecteurs', 'Délai avant déclenchement (s)', ['0','5','10','15','20','30','45','60']),
     'test': ('button', 'presence_test_alarme', 'Tester les lumières de l’alarme', []),
     'fermer_alarme': ('switch', 'presence_fermer_alarme', 'Fermer les volets en cas d’alarme', []),

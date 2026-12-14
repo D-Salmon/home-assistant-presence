@@ -12,6 +12,8 @@ class Alarm:
         self.later = later
         self.reproduce = reproduce
         self.panel = runtime.entry.data.get("alarme", DEFAULT_PANEL)
+        self.local_panel = next(iter(runtime.entry.data.get("local_panel") or []), None)
+        self.panels = list(dict.fromkeys(filter(None, (self.panel, self.local_panel))))
         self.snapshot = None
         self.cancel = None
         self.cover_cycle = False
@@ -20,6 +22,9 @@ class Alarm:
         self.sirens_started = set()
         self.siren_timer = None
         self.siren_cycle = False
+
+    def triggered(self):
+        return any(self.rt.hass.states.is_state(panel, "triggered") for panel in self.panels)
 
     async def command_siren(self, entity, start):
         payload = {"entity_id": entity}
@@ -40,7 +45,7 @@ class Alarm:
         await asyncio.gather(*(self.command_siren(e, False) for e in targets))
 
     async def sync_sirens(self):
-        if self.rt.stopped or not self.rt.hass.states.is_state(self.panel, "triggered"):
+        if self.rt.stopped or not self.triggered():
             self.siren_cycle = False
             if self.sirens_started:
                 await self.stop_sirens()
@@ -77,7 +82,7 @@ class Alarm:
     async def toggle_test(self):
         """Start or stop a local test, without calling any alarm service."""
         async with self.rt.lock:
-            if self.rt.stopped or self.rt.hass.states.is_state(self.panel, "triggered"):
+            if self.rt.stopped or self.triggered():
                 raise ValueError("Test impossible pendant une alerte.")
             if self.testing:
                 await self.finish()
@@ -104,9 +109,9 @@ class Alarm:
         await self.rt.tick()
 
     async def sync_covers(self):
-        if not self.rt.hass.states.is_state(self.panel, "triggered"):
-            if not any(self.rt.hass.states.is_state(self.panel, value)
-                       for value in ("unknown", "unavailable")):
+        if not self.triggered():
+            if self.local_panel or not any(self.rt.hass.states.is_state(self.panel, value)
+                                           for value in ("unknown", "unavailable")):
                 self.cover_cycle = False
             return False
         enabled = self.rt.settings.get("fermer_alarme")
@@ -120,7 +125,7 @@ class Alarm:
     async def close_shutters(self):
         states = self.rt.hass.states
         for entity in dict.fromkeys(self.rt.entry.data["volets"]):
-            if self.rt.stopped or not states.is_state(self.panel, "triggered"):
+            if self.rt.stopped or not self.triggered():
                 break
             state = states.get(entity)
             if (not entity.startswith("cover.") or not state
@@ -135,13 +140,13 @@ class Alarm:
 
     def requested(self):
         return not self.rt.stopped and (self.testing or (
-            self.rt.settings["alerte"] and self.rt.hass.states.is_state(self.panel, "triggered")))
+            self.rt.settings["alerte"] and self.triggered()))
 
     async def reconcile(self):
         """Called only while holding the runtime lock."""
         inhibit_schedule = await self.sync_covers()
         await self.sync_sirens()
-        if self.testing and self.rt.hass.states.is_state(self.panel, "triggered"):
+        if self.testing and self.triggered():
             await self.finish()
         if not self.requested():
             await self.finish()

@@ -13,6 +13,7 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
+          "local_panel": "Local PIN panel (one only, optional)",
           "sirens": "Additional intrusion sirens only (60 s)",
           "flash_lights": "Alarm lights",
           "sensors_night": "Night sensors",
@@ -32,6 +33,7 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
+          "local_panel": "Local PIN panel (one only, optional)",
           "sirens": "Additional intrusion sirens only (60 s)",
           "flash_lights": "Alarm lights",
           "sensors_night": "Night sensors",
@@ -41,6 +43,7 @@
       }
     },
     "error": {
+      "local_panel": "Select one local panel distinct from Somfy.",
       "duplicate": "Choose six distinct lights."
     },
     "abort": {
