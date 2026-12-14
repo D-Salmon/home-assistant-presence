@@ -22,7 +22,7 @@ class PresenceCard extends HTMLElement {
     const editor = document.createElement("simulation-presence-editor");
     return editor;
   }
-  getCardSize() { return this.page === 0 ? 17 : 9; }
+  getCardSize() { return this.page === 0 ? 20 : 12; }
   setConfig(config) { this.config = config; }
   constructor() {
     super();
@@ -55,6 +55,20 @@ class PresenceCard extends HTMLElement {
         h2 ha-icon{color:#ffcf60;--mdc-icon-size:29px}
         #status{font-size:13px;font-weight:600;border-radius:20px;padding:5px 10px;background:#dce8f4;color:#183852;white-space:nowrap}
         #status[data-active=true]{background:#99f2d5;color:#064c40}
+        #central{padding:5px 10px;background:white;color:#314960;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+        #central::before{content:"";display:inline-block;background:currentColor;width:8px;height:8px;border-radius:50%;margin-right:6px}
+        #central[data-state=disarmed]{color:#087956}
+        #central[data-state=armed_night]{color:#6138a5}
+        #central:is([data-state=armed_away],[data-state=triggered],[data-state=pending]){color:#ac2944}
+        #modes,#simulation{display:flex;gap:7px;margin:0 16px;padding:14px 0}
+        #modes button{min-width:0;flex-direction:column;min-height:66px;font-size:13px;background:var(--mint);color:var(--teal);--mode:#087956}
+        #modes button:nth-child(2){background:var(--lilac);color:var(--violet);--mode:#6138a5}
+        #modes button:nth-child(3){background:var(--rose);color:var(--red);--mode:#ac2944}
+        #modes button[aria-pressed=true]:disabled{background:var(--mode);color:white;opacity:1;cursor:default}
+        #simulation{align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-bottom:4px}
+        #simulation h2{font-size:16px}
+        #simulation ha-icon{color:var(--blue);--mdc-icon-size:22px}
+        @container(max-width:390px){#simulation,#modes{margin:0 10px}#modes button{font-size:12px}}
         #general,#panel{padding:6px 16px}
         #panel{padding-bottom:14px}
         nav{gap:6px;padding:4px 16px 6px}
@@ -126,8 +140,16 @@ class PresenceCard extends HTMLElement {
         dialog [hidden]{display:none!important}
         #recipients{font-weight:500;color:var(--ink)}
       </style>
-      <ha-card id="surface"><header><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
-      <span id="status" aria-live="polite"></span></header><div id="general"></div>
+      <ha-card id="surface"><header><h2><ha-icon icon="mdi:shield-home-outline" aria-hidden="true"></ha-icon><span id="panelName">Alarme</span></h2>
+      <span id="central" aria-live="polite">Indisponible</span></header>
+      <div id="modes" role="group" aria-label="Mode de l’alarme">
+        <button id="off" disabled><ha-icon icon="mdi:shield-off-outline"></ha-icon>Désactivée</button>
+        <button id="night" disabled><ha-icon icon="mdi:weather-night"></ha-icon>Nuit</button>
+        <button id="away" disabled><ha-icon icon="mdi:lock-outline"></ha-icon>Absence</button>
+      </div>
+      <div id="alarmError" role="alert"></div>
+      <div id="simulation"><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
+      <span id="status" aria-live="polite"></span></div><div id="general"></div>
       <div role="alert" id="warning"></div><nav></nav><div id="panel"></div>
       <button id="configure" hidden><ha-icon icon="mdi:cog"></ha-icon>Reconfigurer</button>
       <dialog id="settings" aria-labelledby="heading"><h2 id="heading">Reconfigurer les équipements</h2>
@@ -135,6 +157,13 @@ class PresenceCard extends HTMLElement {
       <div class="actions"><button type="button" id="dismiss">Annuler</button><button type="submit" id="save">Valider</button></div></form></dialog>
       <div role="alert" id="error"></div></ha-card>`;
     this.el = id => this.shadowRoot.getElementById(id);
+    this.modes=[
+      ["off","disarmed","alarm_disarm",0],
+      ["night","armed_night","alarm_arm_night",4],
+      ["away","armed_away","alarm_arm_away",2]
+    ];
+    for(const [id,,service] of this.modes)
+      this.el(id).onclick=()=>this.commandAlarm(id,service);
     this.el("configure").onclick=()=>this.configure();
     this.el("dismiss").onclick=()=>this.el("settings").close();
     this.el("settings").onclose=()=>this.cancelFlow();
@@ -243,8 +272,51 @@ class PresenceCard extends HTMLElement {
     }
     this.sync();
   }
+  syncAlarm(){
+    const entity=this.ha.states[this.ids.get("detectors")]?.attributes.panel;
+    const panel=this.ha.states[entity];
+    const state=panel?.state;
+    const attrs=panel?.attributes||{};
+    const labels={disarmed:"Désactivée",armed_night:"Mode nuit",armed_away:"Mode absence",
+      armed_home:"À domicile",armed_vacation:"Vacances",armed_custom_bypass:"Personnalisé",
+      arming:"Armement…",disarming:"Désarmement…",pending:"Préalerte",triggered:"Déclenchée"};
+    const badge=this.el("central");
+    badge.dataset.state=state||"unavailable";
+    badge.textContent=this.sendingAlarm?"Envoi…":labels[state]||"Indisponible";
+    this.el("panelName").textContent=/somfy/i.test(entity+" "+attrs.friendly_name)?"Somfy Home Alarm":attrs.friendly_name||"Alarme";
+    for(const [id,target,,flag] of this.modes){
+      const button=this.el(id);
+      button.setAttribute("aria-pressed",String(state===target));
+      button.disabled=!!this.sendingAlarm || !labels[state] || state===target ||
+        state==="disarming" || (!!flag && (!(attrs.supported_features & flag)
+          || ["arming","pending","triggered"].includes(state)));
+    }
+    return panel;
+  }
+  async commandAlarm(id,service){
+    const panel=this.syncAlarm();
+    if(!panel || this.el(id).disabled) return;
+    const error=this.el("alarmError");
+    error.textContent="";
+    const entityId=panel.entity_id;
+    if(panel.attributes.code_format && (id==="off" || panel.attributes.code_arm_required!==false)){
+      this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId},bubbles:true,composed:true}));
+      return;
+    }
+    this.sendingAlarm=true;
+    this.syncAlarm();
+    try{
+      await this.ha.callService("alarm_control_panel",service,{entity_id:entityId});
+    }catch{
+      error.textContent="Commande refusée. Vérifiez la centrale dans Home Assistant.";
+    }finally{
+      this.sendingAlarm=false;
+      this.syncAlarm();
+    }
+  }
   sync(){
     if(!this.ha) return;
+    this.syncAlarm();
     const get=k=>this.ha.states[this.ids.get(k)];
     this.el("surface").dataset.dark=String(this.ha.themes?.darkMode ?? window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? false);
     const status=this.el("status");
