@@ -14,6 +14,8 @@ Activez **Activer avec l'alarme** dans les réglages généraux de la carte. Cet
 
 Chaque changement effectif de la simulation envoie une notification aux appareils cochés dans **Reconfigurer → Téléphones à notifier**. Elle précise si le changement provient de la centrale ou d’une commande Home Assistant. Aucune notification si la liste est vide.
 
+Sur Android, les messages des détecteurs et le bouton **Tester la notification** utilisent la catégorie **Alarme**. Les activations et désactivations de la simulation utilisent **Présence**, y compris lorsque la simulation suit le mode Absence de Somfy. Chaque catégorie apparaît après réception de son premier message. Le son et le vibreur se règlent sur le téléphone. Les notifications de l’application Somfy restent indépendantes.
+
 ## Installation avec HACS
 
 1. Dans **HACS → ⋮ → Dépôts personnalisés**, ajoutez `https://github.com/D-Salmon/home-assistant-presence` avec le type **Intégration**.

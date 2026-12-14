@@ -9,7 +9,8 @@ async def notify_change(detectors, enabled, origin):
     status = "activée" if enabled else "désactivée"
     try:
         await detectors.notify_phone(
-            f"Simulation de présence {status} · {origin}.", title="Simulation de présence")
+            f"Simulation de présence {status} · {origin}.",
+            title="Simulation de présence", channel="Présence")
     except Exception:
         _LOG.exception("Échec de notification du changement de simulation")
 

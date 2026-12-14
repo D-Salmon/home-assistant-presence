@@ -44,6 +44,8 @@ class AwayTests(unittest.IsolatedAsyncioTestCase):
         self.check("disarmed", False)
         await asyncio.gather(*self.tasks)
         self.assertEqual(self.call.await_count, 4)
+        for call in self.call.await_args_list:
+            self.assertEqual(call.args[2]["data"], {"channel": "Présence"})
         self.assertEqual(self.rt.entities["simulation_presence"].async_write_ha_state.call_count, 2)
         self.assertTrue(all(c.args[0]=="notify" for c in self.call.await_args_list))
         self.assertIn("Mode Absence", self.call.await_args_list[0].args[2]["message"])
@@ -67,6 +69,8 @@ class AwayTests(unittest.IsolatedAsyncioTestCase):
         update(self.rt, "simulation_presence", False)
         await asyncio.gather(*self.tasks)
         self.assertEqual(self.call.await_count, 4)
+        for call in self.call.await_args_list:
+            self.assertEqual(call.args[2]["data"], {"channel": "Présence"})
         self.assertTrue(all("Home Assistant" in c.args[2]["message"] for c in self.call.await_args_list))
 
     async def test_no_phone_and_disable_following(self):

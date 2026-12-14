@@ -85,6 +85,7 @@ class DetectorTests(unittest.IsolatedAsyncioTestCase):
             self.call.assert_awaited_once()
             self.assertEqual(self.call.await_args.args[:2],("notify","mobile_app_demo"))
             self.assertIn(key,self.call.await_args.args[2]["message"])
+            self.assertEqual(self.call.await_args.args[2]["data"], {"channel": "Alarme"})
 
     async def test_disabled_empty_or_unsupported(self):
         self.rt.settings["detectors"]="Désactivés"
@@ -111,6 +112,7 @@ class DetectorTests(unittest.IsolatedAsyncioTestCase):
         await self.d.test_phone()
         self.call.assert_awaited_once()
         self.assertEqual(self.call.await_args.args[:2], ("notify", "mobile_app_demo"))
+        self.assertEqual(self.call.await_args.args[2]["data"], {"channel": "Alarme"})
         self.assertIn("Test de notification", self.call.await_args.args[2]["message"])
         self.assertEqual(self.d.last, "previous")
         self.assertFalse(self.pending)

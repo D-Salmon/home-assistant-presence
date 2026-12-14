@@ -58,13 +58,15 @@ class Detectors:
     def has_phone(self):
         return bool(phone_targets(self.rt.entry.data.get("phone")))
 
-    async def notify_phone(self, text, title="Détecteurs"):
+    async def notify_phone(self, text, *, channel, title="Détecteurs"):
         targets = phone_targets(self.rt.entry.data.get("phone"))
         if not targets:
             raise ValueError("Choisissez un téléphone dans Reconfigurer.")
         results = await asyncio.gather(*(
             self.rt.hass.services.async_call(
-                "notify", target, {"title": title, "message": text}, blocking=True)
+                "notify", target,
+                {"title": title, "message": text, "data": {"channel": channel}},
+                blocking=True)
             for target in targets
         ), return_exceptions=True)
         for result in results:
@@ -72,14 +74,15 @@ class Detectors:
                 raise result
 
     async def test_phone(self):
-        await self.notify_phone("Test de notification · Simulation de présence. Aucune alarme déclenchée par ce test.")
+        await self.notify_phone("Test de notification · Simulation de présence. Aucune alarme déclenchée par ce test.",
+                                channel="Alarme")
 
     async def report(self, text):
         self.last = text
         self.refresh()
         if self.has_phone:
             try:
-                await self.notify_phone(text)
+                await self.notify_phone(text, channel="Alarme")
             except Exception:
                 _LOG.exception("Échec de notification pour au moins un téléphone")
 
