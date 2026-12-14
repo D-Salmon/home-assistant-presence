@@ -201,8 +201,8 @@ class PresenceCard extends HTMLElement {
       parent.append(l);
       this.controls.set(key,ctrl);
     };
-    row(this.el("general"),"simulation_presence","Activer la simulation");
-    row(this.el("general"),"auto_absence","Activer avec l'alarme");
+    row(this.el("general"),"simulation_presence","Activation manuelle de la simulation");
+    row(this.el("general"),"auto_absence","Activation automatique avec l'alarme");
     row(this.el("general"),"marge","Marge aléatoire");
     for(const [title,...rows] of pages[this.page].slice(1)){
       const heading=document.createElement("h3");
