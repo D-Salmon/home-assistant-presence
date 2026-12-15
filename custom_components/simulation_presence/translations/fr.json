@@ -13,9 +13,6 @@
           "chambre_3": "Chambre 3",
           "volets": "Volets ou groupe de volets",
           "alarme": "Centrale d’alarme",
-          "local_panel": "Centrale locale avec code PIN (une seule, facultative)",
-          "alarmo_pin": "PIN Alarmo pour Somfy maître (vide pour conserver)",
-          "clear_pin": "Effacer le PIN enregistré et désactiver le suivi",
           "sirens": "Sirènes supplémentaires (intrusion uniquement, 60 s)",
           "flash_lights": "Lumières de l’alerte",
           "sensors_night": "Détecteurs nuit",
@@ -35,9 +32,6 @@
           "chambre_3": "Chambre 3",
           "volets": "Volets ou groupe de volets",
           "alarme": "Centrale d’alarme",
-          "local_panel": "Centrale locale avec code PIN (une seule, facultative)",
-          "alarmo_pin": "PIN Alarmo pour Somfy maître (vide pour conserver)",
-          "clear_pin": "Effacer le PIN enregistré et désactiver le suivi",
           "sirens": "Sirènes supplémentaires (intrusion uniquement, 60 s)",
           "flash_lights": "Lumières de l’alerte",
           "sensors_night": "Détecteurs nuit",
@@ -47,9 +41,6 @@
       }
     },
     "error": {
-      "local_panel": "Choisissez une seule centrale locale distincte de Somfy.",
-      "pin_conflict": "Choisissez entre modifier et effacer le code.",
-      "invalid_pin": "Sélectionnez une centrale locale distincte et saisissez un code numérique.",
       "duplicate": "Les six lumières doivent être distinctes."
     },
     "abort": {

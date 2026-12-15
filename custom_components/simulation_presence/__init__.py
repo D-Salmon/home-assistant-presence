@@ -8,23 +8,11 @@ from .base import VERSION
 from homeassistant.const import Platform
 from homeassistant.helpers.event import async_track_time_change, async_track_state_change_event, async_call_later
 from homeassistant.helpers.state import async_reproduce_state
-import voluptuous as vol
-from homeassistant.helpers import config_validation as cv
-from .entities import DOMAIN
-from .master import Master
 from .alarm import Alarm
-from .away import update
+from .away import update, active, migrate_options
 from .detectors import Detectors
 from homeassistant.util import dt
 from .planner import DEFAULTS, schedule, valid
-
-CONFIG_SCHEMA = vol.Schema({
-    DOMAIN: vol.Schema({
-        vol.Required("master_panel"): cv.entity_id,
-        vol.Required("local_panel"): cv.entity_id,
-        vol.Required("local_code"): vol.All(str, vol.Length(min=1)),
-    })
-}, extra=vol.ALLOW_EXTRA)
 
 PLATFORMS = [Platform.BUTTON, Platform.SWITCH, Platform.SELECT, Platform.TIME, Platform.BINARY_SENSOR]
 MAIN = ("couloir", "cuisine", "bureau")
@@ -33,7 +21,6 @@ _LOG = logging.getLogger(__name__)
 
 async def async_setup(hass, config):
     """Serve the bundled Lovelace card once, including after entry reloads."""
-    hass.data[DOMAIN] = config.get(DOMAIN, {})
     path = Path(__file__).parent / "presence-card.js"
     url = "/simulation_presence/presence-card.js"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(path), False)])
@@ -42,18 +29,16 @@ async def async_setup(hass, config):
 
 
 async def async_setup_entry(hass, entry):
+    data = {k:v for k,v in entry.data.items() if k not in ("local_panel", "_follow", "alarmo_pin", "clear_pin")}
+    options = migrate_options(entry.options)
+    if data != entry.data or options != entry.options:
+        hass.config_entries.async_update_entry(entry, data=data, options=options)
     runtime = entry.runtime_data = Runtime(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     runtime.cancel = async_track_time_change(hass, runtime.tick, second=0)
-    runtime.unsub = async_track_state_change_event(hass, runtime.alarm.panels, runtime.tick)
+    runtime.unsub = async_track_state_change_event(hass, [runtime.alarm.panel], runtime.tick)
     runtime.unsub_detectors = async_track_state_change_event(
         hass, runtime.detectors.watch, runtime.detectors.event)
-    if runtime.local:
-        entry.async_on_unload(async_track_state_change_event(
-            hass, runtime.local.watch, runtime.local.event))
-    if runtime.master.enabled:
-        entry.async_on_unload(async_track_state_change_event(
-            hass, [runtime.alarm.panel], runtime.master.event))
     await runtime.tick()
     return True
 
@@ -61,8 +46,6 @@ async def async_unload_entry(hass, entry):
     rt = entry.runtime_data
     rt.stopped = True
     rt.detectors.cancel()
-    if rt.local:
-        rt.local.cancel()
     async with rt.lock:
         await rt.alarm.stop_sirens()
         await rt.alarm.finish()
@@ -85,15 +68,11 @@ class Runtime:
         self.stopped = False
         self.entities = {}
         self.alarm = Alarm(self, async_call_later, async_reproduce_state)
-        self.master = Master(self, entry.data.get("_follow", hass.data.get(DOMAIN)))
         self.detectors = Detectors(self, async_call_later)
-        self.local = Detectors(self, async_call_later, local=True) if self.alarm.local_panel else None
 
     async def change(self, key, value):
         if key in ("detectors", "detector_delay") and self.settings[key] != value:
             self.detectors.cancel()
-            if self.local:
-                self.local.cancel()
         update(self, key, value)
         if key not in ("onglet", "detectors", "detector_delay"):
             await self.tick()
@@ -104,8 +83,8 @@ class Runtime:
 
     async def call(self, entity, action):
         if self.stopped or self.alarm.requested() or (
-                self.settings.get("fermer_alarme") and self.alarm.triggered()
-        ) or not self.settings["simulation_presence"]:
+                self.settings.get("fermer_alarme") and self.hass.states.is_state(self.alarm.panel, "triggered")
+        ) or not active(self.settings):
             return
         try:
             await self.hass.services.async_call(entity.split(".")[0], action,
@@ -124,7 +103,7 @@ class Runtime:
             if self.stopped or await self.alarm.reconcile():
                 return
             s = self.settings.copy()
-            if self.stopped or not s["simulation_presence"] or not valid(s):
+            if self.stopped or not active(s) or not valid(s):
                 return
             dark = self.hass.states.is_state("sun.sun", "below_horizon")
             opened, lights, rooms, active = schedule(s, dt.now(), dark, self.entry.entry_id)

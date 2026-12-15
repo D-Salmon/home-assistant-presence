@@ -1,8 +1,9 @@
 """Shared local entities."""
 from homeassistant.helpers.entity import DeviceInfo
 from .entities import DOMAIN, SETTINGS
+from .away import active
 
-VERSION = "2.1.1"
+VERSION = "2.2.0"
 
 ICONS = {
     "auto_absence": "mdi:shield-home",
@@ -51,17 +52,13 @@ class Setting:
     def extra_state_attributes(self):
         attrs = {"simulation_presence_key": self.key}
         if self.key == "simulation_presence":
+            attrs["simulation_active"] = active(self.rt.settings)
             attrs["presence_entry_id"] = self.rt.entry.entry_id
         if self.key == "detectors":
             detectors = self.rt.detectors
             attrs.update(night_count=len(detectors.groups["night"]),
                          away_count=len(detectors.groups["away"]),
-                         panel=detectors.panel, last_detection=detectors.last,
-                         master_configured=self.rt.master.configured,
-                         master_enabled=self.rt.master.enabled,
-                         master_issue=self.rt.master.issue,
-                         local_panel=self.rt.alarm.local_panel,
-                         local_detection=self.rt.local.last if self.rt.local else "")
+                         panel=detectors.panel, last_detection=detectors.last)
         if self.key == "phone_test":
             attrs["phone_configured"] = self.rt.detectors.has_phone
         if self.key == "test":

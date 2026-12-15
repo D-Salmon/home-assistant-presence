@@ -13,9 +13,6 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
-          "local_panel": "Local PIN panel (one only, optional)",
-          "alarmo_pin": "Alarmo PIN for mirroring Somfy (leave blank to keep)",
-          "clear_pin": "Clear saved PIN and stop mirroring",
           "sirens": "Additional intrusion sirens only (60 s)",
           "flash_lights": "Alarm lights",
           "sensors_night": "Night sensors",
@@ -35,9 +32,6 @@
           "chambre_3": "Bedroom 3",
           "volets": "Shutter group",
           "alarme": "Alarm panel",
-          "local_panel": "Local PIN panel (one only, optional)",
-          "alarmo_pin": "Alarmo PIN for mirroring Somfy (leave blank to keep)",
-          "clear_pin": "Clear saved PIN and stop mirroring",
           "sirens": "Additional intrusion sirens only (60 s)",
           "flash_lights": "Alarm lights",
           "sensors_night": "Night sensors",
@@ -47,9 +41,6 @@
       }
     },
     "error": {
-      "local_panel": "Select one local panel distinct from Somfy.",
-      "pin_conflict": "Choose either changing or clearing the code.",
-      "invalid_pin": "Choose a separate local panel and enter a numeric PIN.",
       "duplicate": "Choose six distinct lights."
     },
     "abort": {

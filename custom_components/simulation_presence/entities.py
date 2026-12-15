@@ -2,7 +2,7 @@
 DOMAIN = "simulation_presence"
 SETTINGS = {
     'phone_test': ('button', 'presence_test_notification', 'Tester la notification', []),
-    'detectors': ('select', 'presence_detecteurs', 'Détecteurs supplémentaires', ['Désactivés','Test nuit','Test absence','Actif · Somfy','Somfy + locale']),
+    'detectors': ('select', 'presence_detecteurs', 'Détecteurs supplémentaires', ['Désactivés','Test nuit','Test absence','Actif · Somfy']),
     'detector_delay': ('select', 'presence_delai_detecteurs', 'Délai avant déclenchement (s)', ['0','5','10','15','20','30','45','60']),
     'test': ('button', 'presence_test_alarme', 'Tester les lumières de l’alarme', []),
     'fermer_alarme': ('switch', 'presence_fermer_alarme', 'Fermer les volets en cas d’alarme', []),
@@ -11,7 +11,7 @@ SETTINGS = {
     'duree_on': ('select', 'presence_duree_on', 'Durée allumée (s)', ['0.5','1','2','3','5','10']),
     'duree_off': ('select', 'presence_duree_off', 'Durée éteinte (s)', ['0.5','1','2','3','5','10']),
     'avant_crepuscule': ('switch', 'presence_avant_crepuscule', 'Autoriser la soirée avant le coucher du soleil', []),
-    'simulation_presence': ('switch', 'simulation_presence', 'Simulation de présence', []),
+    'simulation_presence': ('switch', 'simulation_presence', 'Activation manuelle de la simulation', []),
     'auto_absence': ('switch', 'presence_auto_absence', "Activer avec l'alarme", []),
     'onglet': ('select', 'presence_onglet', 'Onglet de la simulation', ['Éclairage', 'Volets', 'Alarme', 'Détecteurs']),
     'chambres_matin': ('select', 'presence_chambres_matin', 'Chambres · Après ouverture (min)', ['30', '10', '15', '20', '45', '60']),

@@ -6,71 +6,14 @@
 
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose quatre onglets, **Éclairage**, **Volets**, **Alarme** et **Détecteurs**. La simulation est désactivée à la première installation.
 
-## Somfy maître avec Alarmo (2.1.1)
+## Somfy et simulation (2.2.0)
 
-Si Alarmo est installé, utilisez-le directement comme centrale locale. Dans **Reconfigurer**, sélectionnez Somfy en premier et Alarmo comme centrale locale. Vérifiez les modes Nuit et Absence et configurez dans Alarmo un utilisateur dédié avec un code autorisé à armer et désarmer.
+La carte pilote une seule centrale. Choisissez Somfy dans **Reconfigurer**. La mise à jour retire le suivi d’Alarmo et le PIN de cette intégration. Le mode **Somfy + locale** devient **Actif · Somfy**. Alarmo et ses propres automatisations restent indépendants. Si vous aviez ajouté un bloc YAML `simulation_presence:` pour le suivi des deux centrales, retirez-le ainsi que le secret dédié s’il n’est plus utilisé.
 
-Dans **Reconfigurer → Code PIN Alarmo · Somfy maître**, entrez le code numérique de cet utilisateur et validez. Aucun YAML à modifier. Avec les deux centrales désarmées, sélectionnez **Détecteurs → Fonctionnement → Somfy + locale**. La mention **Somfy maître** indique que le suivi est configuré. Elle ne confirme pas que le code est accepté par Alarmo.
-
-Le champ reste vide à la réouverture. Laissez-le vide pour conserver le code, saisissez un autre code pour le remplacer ou cochez la case d’effacement pour désactiver le suivi. Un changement de centrale supprime le code de la paire précédente. Home Assistant conserve le PIN en clair dans les données locales de l’intégration. Protégez ces fichiers et les sauvegardes. Le code saisi dans la carte est prioritaire sur le YAML. L’effacement désactive aussi le suivi YAML sans modifier vos fichiers.
-
-### Ancienne configuration YAML facultative
-
-Si vous utilisez déjà le YAML, vous pouvez le conserver. Dans `secrets.yaml`, ajoutez une clé `alarmo_suivi_pin` avec ce code entre guillemets. Dans `configuration.yaml`, ajoutez ce bloc en adaptant les identifiants aux entités sélectionnées.
-
-```yaml
-simulation_presence:
-  master_panel: alarm_control_panel.somfy_home_alarm_maison
-  local_panel: alarm_control_panel.alarmo
-  local_code: !secret alarmo_suivi_pin
-```
-
-Vérifiez la configuration, redémarrez Home Assistant et actualisez le tableau de bord. Avec les deux centrales désarmées, choisissez **Détecteurs → Fonctionnement → Somfy + locale**. Vérifiez la mention **Somfy maître**. Le bandeau commande alors uniquement Somfy. Les changements reçus vers Nuit, Absence ou Désactivée entraînent une demande correspondante à Alarmo, même lorsque la simulation est arrêtée.
-
-**Conséquence du suivi** : toute transition acceptée de l’entité Somfy vers l’état désarmé peut désarmer Alarmo, y compris depuis une automatisation. Home Assistant ne peut pas authentifier la provenance du changement ni distinguer à coup sûr un événement retardé d’un événement récent. Réservez cette option aux installations où les commandes et états de Somfy sont fiables et les accès à Home Assistant maîtrisés.
-
-Le suivi fonctionne à sens unique. Le démarrage et le retour direct d’un état indisponible ou inconnu ne déclenchent aucune synchronisation. Si Somfy est hors ligne ou qu’Alarmo refuse une commande, contrôlez et corrigez la centrale locale avec son bouton. Aucune commande n’est rejouée automatiquement. Les badges et le clavier nécessitent que Somfy transmette la transition à Home Assistant. Vérifiez les deux états après chaque essai.
-
-## Deux centrales en parallèle sans suivi automatique
-
-L’ajout de la centrale locale est facultatif. Les configurations existantes restent inchangées.
-
-1. Créez un code numérique personnel entre guillemets sous la clé `alarme_locale_pin` dans `secrets.yaml`. Gardez ce code chez vous.
-2. Ajoutez cet exemple de [centrale manuelle Home Assistant](https://www.home-assistant.io/integrations/manual/) dans `configuration.yaml`. Si la rubrique existe déjà, complétez sa liste. Vérifiez la configuration et redémarrez Home Assistant.
-
-```yaml
-alarm_control_panel:
-  - platform: manual
-    name: Alarme locale
-    code: !secret alarme_locale_pin
-    code_arm_required: true
-    arming_time: 30
-    delay_time: 0
-    trigger_time: 60
-    disarm_after_trigger: false
-    disarmed:
-      trigger_time: 0
-    armed_night:
-      arming_time: 0
-```
-
-3. Dans **Reconfigurer**, conservez Somfy comme centrale principale et sélectionnez uniquement **Alarme locale** comme seconde centrale. Vérifiez les listes Nuit et Absence. Utilisez uniquement des sirènes d’intrusion dédiées. Vérifiez que les volets sélectionnés ne bloquent aucune issue de secours.
-4. Les deux centrales désarmées, vérifiez les capteurs avec **Test nuit** et **Test absence**. Ces tests vérifient les détections, sans valider le fonctionnement des sirènes.
-5. Choisissez **Détecteurs → Fonctionnement → Somfy + locale**. Les trois boutons du bandeau commandent les deux centrales. Vérifiez les cibles et validez une fois. Saisissez les codes demandés dans les champs respectifs. Aucun code n’est mémorisé par la carte ni transmis à l’autre centrale.
-
-Les commandes sont envoyées en parallèle. Une centrale déjà dans le mode voulu est ignorée. Si une seule est disponible, la fenêtre précise laquelle sera commandée. Une commande peut réussir sur une seule centrale. Vérifiez les deux états après chaque action. La carte ne rejoue aucune commande à la reconnexion. La ligne locale reste accessible pour une correction individuelle. Les badges, claviers et applications externes ne synchronisent pas les centrales. Le suivi automatique de la simulation reste lié à Somfy.
-
-Chaque centrale armée utilise la liste de son propre mode. Les délais des détecteurs sont indépendants. Une perte de connexion Somfy n’annule pas le délai local. Chaque demande peut générer un message distinct avec le nom du capteur et de la centrale. La carte affiche les états rapportés par Home Assistant. Un état Somfy ancien peut rester visible pendant une panne.
-
-Une alerte `triggered` de l’une ou l’autre centrale configurée commande les sorties partagées activées, même si la simulation est arrêtée. Deux alertes qui se chevauchent partagent un cycle. Le délai de 30 secondes de l’exemple concerne la sortie en mode Absence. Le délai d’entrée se règle dans la carte. Après 60 secondes d’alerte, la centrale locale revient au mode armé précédent.
-
-Sans Internet, seuls les appareils et services réellement locaux restent utilisables. Home Assistant, son réseau local et la passerelle Zigbee doivent rester opérationnels. Les notifications mobiles ne sont pas garanties. Les IntelliTAG et les sirènes propriétaires restent dépendants de leur propre centrale. Ne comptez pas sur Home Assistant pour les piloter hors ligne.
-
-## Activer avec l'alarme
-
-Activez **Activer avec l'alarme** dans les réglages généraux de la carte. Cette option est désactivée par défaut. La simulation démarre quand la centrale passe en mode Absence (`armed_away`), ou immédiatement si elle est déjà dans ce mode. Elle s’arrête au désarmement ou au passage à un autre mode stable comme Nuit. Une alerte en cours ou une perte de connexion ne change pas la simulation.
-
-**Activer la simulation** reste utilisable à tout moment. Le choix manuel est conservé jusqu’à la prochaine entrée ou sortie du mode Absence, y compris après un redémarrage si le mode reste identique. Désactiver le suivi laisse la simulation dans son état actuel. L’arrêt de la simulation cesse le pilotage sans changer les lumières ni les volets. Hors du mode Somfy + locale, le bandeau commande uniquement la centrale principale.
+- **Activation manuelle de la simulation** reste sous votre contrôle.
+- **Activation automatique avec l'alarme** lance la simulation en mode Absence. Le voyant affiche **Active · Auto** et l’interrupteur manuel reste éteint. La sortie du mode Absence ou la désactivation du suivi met fin à la demande automatique. Les états intermédiaires et indisponibles conservent la dernière demande.
+- Si l’interrupteur manuel est allumé, la simulation reste active même après désarmement. Pour arrêter la simulation pendant une absence, désactivez les deux demandes. Les notifications suivent uniquement les changements effectifs.
+- Le switch `switch.simulation_presence` indique la demande manuelle. Son attribut `simulation_active` indique la demande globale. Lors de la première mise à jour, si le suivi était actif et la dernière position enregistrée était Absence, une simulation en cours est considérée comme automatique.
 
 Chaque changement effectif de la simulation envoie une notification aux appareils cochés dans **Reconfigurer → Téléphones à notifier**. Elle précise si le changement provient de la centrale ou d’une commande Home Assistant. Aucune notification si la liste est vide.
 
@@ -113,7 +56,7 @@ Ouvrez **Alarme → Tester les lumières · 6 s**. Les lumières sélectionnées
 
 Dans la fiche de l’intégration, ouvrez **⋮ → Reconfigurer** pour choisir la centrale et les éclairages de l’alerte. La centrale proposée est `alarm_control_panel.somfy_home_alarm_maison`. Dans **Lumières de l’alerte**, sélectionnez toutes les lumières à faire clignoter. Seules celles de cette liste participent à l’alerte. Si la liste est vide, les six lumières de la simulation sont utilisées. Après une mise à jour depuis la version 1.1.1, vérifiez votre sélection. Pour une mise à jour depuis la version 1.0, remplacez aussi la carte et redémarrez Home Assistant.
 
-Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. Les modes **Actif · Somfy** et **Somfy + locale** autorisent les détecteurs à demander un déclenchement réel.
+Dans **Outils de développement → États**, vérifiez que la centrale passe à `triggered` pendant une alerte puis quitte cet état à la fin. La durée dépend du retour de la centrale, qui peut différer de celle de la sirène. Seul le mode **Actif · Somfy** des détecteurs peut demander un déclenchement réel. Les boutons du bandeau permettent de commander la centrale.
 
 L’onglet **Alarme** active le clignotement indépendamment de la simulation. Par défaut, il est désactivé. Lors du déclenchement, la simulation se suspend. Les lampes disponibles alternent ensemble, une seconde allumées et une seconde éteintes par défaut. Les délais réels dépendent des appareils. Sélectionnez des éclairages adaptés et évitez le clignotement en présence de personnes photosensibles.
 

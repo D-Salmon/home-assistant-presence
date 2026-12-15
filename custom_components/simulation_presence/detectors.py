@@ -7,7 +7,6 @@ _LOG = logging.getLogger(__name__)
 MODES = {"armed_night": "night", "armed_away": "away"}
 TESTS = {"Test nuit": "night", "Test absence": "away"}
 LIVE = "Actif · Somfy"
-PARALLEL = "Somfy + locale"
 
 
 def phone_targets(value):
@@ -18,11 +17,10 @@ def phone_targets(value):
 
 
 class Detectors:
-    def __init__(self, runtime, later, local=False):
+    def __init__(self, runtime, later):
         self.rt = runtime
         self.later = later
-        self.local = local
-        self.panel = runtime.alarm.local_panel if local else runtime.alarm.panel
+        self.panel = runtime.alarm.panel
         self.groups = {mode: set(runtime.entry.data.get("sensors_" + mode, []))
                        for mode in MODES.values()}
         self.watch = sorted({self.panel} | self.groups["night"] | self.groups["away"])
@@ -48,15 +46,11 @@ class Detectors:
             return None
         setting = self.rt.settings["detectors"]
         panel = self.rt.hass.states.get(self.panel)
-        if self.local and setting != PARALLEL:
-            return None
-        if setting == PARALLEL and not getattr(self.rt.alarm, "local_panel", None):
-            return None
         if not panel:
             return None
         if setting in TESTS and panel.state == "disarmed":
             return TESTS[setting], False
-        if setting in (LIVE, PARALLEL) and panel.state in MODES:
+        if setting == LIVE and panel.state in MODES:
             return MODES[panel.state], True
         return None
 
@@ -111,8 +105,6 @@ class Detectors:
         label = "Nuit" if mode[0] == "night" else "Absence"
         source = f"{label} · {new.attributes.get('friendly_name') or entity}"
         delay = int(self.rt.settings["detector_delay"])
-        if self.rt.settings["detectors"] == PARALLEL:
-            source = ("Locale · " if self.local else "Somfy · ") + source
         token = self.generation
 
         async def fire(_now):

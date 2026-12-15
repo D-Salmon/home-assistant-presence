@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock
 
 sys.path.append(str(Path(__file__).resolve().parents[1]/"custom_components"/"simulation_presence"))
-from away import update
+from away import update, active, migrate_options
 from detectors import Detectors
 from planner import DEFAULTS
 
@@ -32,7 +32,7 @@ class AwayTests(unittest.IsolatedAsyncioTestCase):
     def check(self, state, expected):
         self.panel.state = state
         update(self.rt)
-        self.assertEqual(self.rt.settings["simulation_presence"], expected)
+        self.assertEqual(active(self.rt.settings), expected)
 
     async def test_transitions(self):
         self.check("armed_away", False)
@@ -54,14 +54,34 @@ class AwayTests(unittest.IsolatedAsyncioTestCase):
     async def test_manual_restart(self):
         update(self.rt, "auto_absence", True)
         self.check("armed_away", True)
-        update(self.rt, "simulation_presence", False)
-        update(self.rt, "simulation_presence", False)
+        self.assertFalse(self.rt.settings["simulation_presence"])
         self.rt.settings = self.rt.hass.config_entries.async_update_entry.call_args.kwargs["options"].copy()
-        self.check("armed_away", False)
-        self.check("disarmed", False)
         self.check("armed_away", True)
+        self.assertFalse(self.rt.settings["simulation_presence"])
+        update(self.rt, "simulation_presence", True)
+        self.check("disarmed", True)
+        self.assertTrue(self.rt.settings["simulation_presence"])
+        update(self.rt, "simulation_presence", False)
         self.check("disarmed", False)
-        self.assertEqual(len(self.tasks), 4)
+        self.assertEqual(len(self.tasks), 2)
+
+    async def test_offline_then_disarm(self):
+        update(self.rt, "auto_absence", True)
+        self.check("armed_away", True)
+        self.check("unavailable", True)
+        self.assertFalse(self.rt.settings["simulation_presence"])
+        self.check("disarmed", False)
+        self.assertEqual(len(self.tasks), 2)
+
+    def test_migration(self):
+        old = dict(simulation_presence=True, auto_absence=True, _away_state=True,
+                   detectors="Somfy + locale")
+        new = migrate_options(old)
+        self.assertTrue(active(new))
+        self.assertFalse(new["simulation_presence"])
+        self.assertEqual(new["detectors"],"Actif · Somfy")
+        new["simulation_presence"]=True
+        self.assertEqual(migrate_options(new), new)
 
     async def test_manual_only(self):
         update(self.rt, "simulation_presence", True)
@@ -79,5 +99,5 @@ class AwayTests(unittest.IsolatedAsyncioTestCase):
         self.check("armed_night", False)
         self.check("armed_away", True)
         update(self.rt, "auto_absence", False)
-        self.check("disarmed", True)
+        self.check("disarmed", False)
         self.assertFalse(self.tasks)

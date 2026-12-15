@@ -7,8 +7,6 @@ from homeassistant.helpers import config_validation as cv
 from .detectors import phone_targets
 from .entities import DOMAIN
 from .alarm import DEFAULT_PANEL
-from .master import follow_update
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -24,20 +22,9 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _form(self, step, data, entry=None):
         errors = {}
         if data:
-            data = dict(data)
-            previous = entry.data.get("_follow", self.hass.data.get(DOMAIN)) if entry else None
-            pin_error = follow_update(data, previous)
-            if pin_error:
-                errors["base"] = pin_error
-            elif len({data[k] for k in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")}) != 6 or not data["volets"]:
+            if len({data[k] for k in ("cuisine","bureau","couloir","chambre_1","chambre_2","chambre_3")}) != 6 or not data["volets"]:
                 errors["base"] = "duplicate"
-            elif entry and entry.options.get("detectors") == "Somfy + locale" and not data.get("local_panel"):
-                errors["base"] = "local_panel"
-            elif data.get("local_panel") and (len(data["local_panel"]) != 1
-                    or data["alarme"] in data["local_panel"]):
-                errors["base"] = "local_panel"
             elif entry:
-                data.setdefault("local_panel", [])
                 for key in ("flash_lights","sirens","sensors_night","sensors_away"):
                     data.setdefault(key, [])
                 data.setdefault("phone", [])
@@ -75,10 +62,6 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
             required("volets"): EntitySelector(EntitySelectorConfig(domain="cover", multiple=True)),
             vol.Required("alarme", default=entry.data.get("alarme", DEFAULT_PANEL) if entry else DEFAULT_PANEL): EntitySelector(
                 EntitySelectorConfig(domain="alarm_control_panel")),
-            sensors("local_panel"): EntitySelector(EntitySelectorConfig(
-                domain="alarm_control_panel", multiple=True)),
-            vol.Optional("alarmo_pin"): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-            vol.Optional("clear_pin", default=False): bool,
             sensors("sirens"): EntitySelector(EntitySelectorConfig(domain="siren", multiple=True)),
             sensors("flash_lights"): lighting(multiple=True),
             sensors("sensors_night"): EntitySelector(EntitySelectorConfig(
@@ -87,7 +70,5 @@ class PresenceFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 domain="binary_sensor", exclude_entities=excluded, multiple=True)),
             vol.Optional("phone", default=saved): cv.multi_select(phones),
         })
-        suggested = dict(data or ({**entry.data, "phone": saved} if entry else {}))
-        suggested.pop("_follow", None)
         return self.async_show_form(step_id=step, errors=errors,
-            data_schema=self.add_suggested_values_to_schema(schema, suggested))
+            data_schema=self.add_suggested_values_to_schema(schema, data or ({**entry.data, "phone": saved} if entry else {})))

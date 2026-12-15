@@ -15,31 +15,47 @@ async def notify_change(detectors, enabled, origin):
         _LOG.exception("Échec de notification du changement de simulation")
 
 
+def migrate_options(options):
+    result = dict(options)
+    if result.get("detectors") == "Somfy + locale":
+        result["detectors"] = "Actif · Somfy"
+    if result.get("_independent_manual") is not True:
+        if result.get("auto_absence") and result.get("_away_state") is True:
+            result["simulation_presence"] = False
+        result["_independent_manual"] = True
+    return result
+
+
+def active(settings):
+    return bool(settings["simulation_presence"] or
+                (settings["auto_absence"] and settings.get("_away_state") is True))
+
+
 def update(rt, key=None, value=None):
-    """Commit switch and panel memory together before any asynchronous work."""
+    """The manual switch and automatic request never write to one another."""
     settings = rt.settings
-    before = settings["simulation_presence"]
+    before = active(settings)
     changed = set()
     origin = "Commande Home Assistant"
     if key is not None and settings[key] != value:
         settings[key] = value
         changed.add(key)
-        if key == "auto_absence":
-            settings.pop("_away_state", None)
-            settings.pop("_away_panel", None)
     if settings["auto_absence"] and key in (None, "auto_absence"):
         panel = rt.alarm.panel
+        if settings.get("_away_panel") != panel:
+            settings.update(_away_panel=panel, _away_state=False)
+            changed.add("auto_absence")
         state = rt.hass.states.get(panel)
         if state and state.state in _OTHER | {"armed_away"}:
             away = state.state == "armed_away"
-            previous = settings.get("_away_state") if settings.get("_away_panel") == panel else None
-            if previous != away:
-                settings.update(_away_state=away, _away_panel=panel)
+            if settings.get("_away_state") != away:
+                settings["_away_state"] = away
                 changed.add("auto_absence")
-                if away or previous is True:
-                    settings["simulation_presence"] = away
-                    origin = "Mode Absence activé" if away else "Fin du mode Absence"
-    enabled = settings["simulation_presence"]
+                origin = "Mode Absence activé" if away else "Fin du mode Absence"
+    elif key == "auto_absence" and not value:
+        settings.pop("_away_state", None)
+        settings.pop("_away_panel", None)
+    enabled = active(settings)
     if before != enabled:
         changed.add("simulation_presence")
     if not changed:
