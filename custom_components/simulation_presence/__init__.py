@@ -106,18 +106,18 @@ class Runtime:
             if self.stopped or not active(s) or not valid(s):
                 return
             dark = self.hass.states.is_state("sun.sun", "below_horizon")
-            opened, lights, rooms, active = schedule(s, dt.now(), dark, self.entry.entry_id)
+            opened, lights, rooms, evening_active = schedule(s, dt.now(), dark, self.entry.entry_id)
             for key in lights:
                 await self.light(key, True)
             # Never extinguish the last working lamp before confirmation.
-            if active and not any(self.state(k) == "on" for k in MAIN):
+            if evening_active and not any(self.state(k) == "on" for k in MAIN):
                 for key in MAIN:
                     if key not in lights:
                         await self.light(key, True)
                     if any(self.state(k) == "on" for k in MAIN):
                         break
             for key in MAIN:
-                if key not in lights and (not active or any(self.state(k) == "on" for k in lights)):
+                if key not in lights and (not evening_active or any(self.state(k) == "on" for k in lights)):
                     await self.light(key, False)
 
             covers = self.entry.data["volets"]
