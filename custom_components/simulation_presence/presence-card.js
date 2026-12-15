@@ -121,6 +121,20 @@ class PresenceCard extends HTMLElement {
         dialog::backdrop{background:#10203088}
         dialog{overflow:hidden}
         dialog[open]{display:flex;flex-direction:column}
+        #pin{width:min(92vw,352px);max-height:94dvh;padding:0;overflow:auto;box-shadow:0 18px 56px #06192f44}
+        #pin[open]{display:block}
+        #pinTop{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 18px;background:linear-gradient(110deg,#102e49,#13536b);color:white;font-size:17px}
+        #pinTop ha-icon{color:#ffcb54}
+        #pinClose{flex:none;margin-left:auto;width:44px;background:#ffffff16;color:white;font-size:24px}
+        #mask{display:grid;place-items:center;min-height:64px;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+        #mask:not(:empty){font-size:23px;letter-spacing:6px;color:var(--teal)}
+        #mask:empty::before{content:"Saisis ton code"}
+        #keys{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:0 16px}
+        #keys button{font-size:24px;height:clamp(46px,8dvh,60px);border-radius:14px;touch-action:manipulation}
+        #keys button:active{background:#205499;color:white}
+        #keys #clearPin,#keys #erasePin{background:transparent;font-size:14px}
+        #disarm{margin:16px;width:calc(100% - 32px);background:#08765b;color:white;min-height:50px;font-size:16px}
+        #disarm:disabled{background:var(--line);color:var(--ink)}
         #form{display:flex;flex-direction:column;min-height:0}
         #inputs{overflow:auto;overscroll-behavior:contain;padding-right:5px}
         dialog section label{display:flex;justify-content:start;overflow-wrap:anywhere;gap:10px}
@@ -148,6 +162,15 @@ class PresenceCard extends HTMLElement {
         <button id="away" disabled><ha-icon icon="mdi:lock-outline"></ha-icon>Absence</button>
       </div>
       <div id="alarmError" role="alert"></div>
+      <dialog id="pin" aria-labelledby="pinTitle" aria-label="Désarmement">
+        <div id="pinTop"><ha-icon icon="mdi:shield-lock-outline"></ha-icon><strong id="pinTitle"></strong>
+          <button id="pinClose" aria-label="Annuler">×</button></div>
+        <div id="mask" aria-live="polite"></div>
+        <div id="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button id="digit${n}">${n}</button>`).join("")}
+          <button id="clearPin">Effacer</button><button id="digit0">0</button>
+          <button id="erasePin" aria-label="Supprimer le dernier chiffre"><ha-icon icon="mdi:backspace-outline"></ha-icon></button></div>
+        <button id="disarm" disabled><ha-icon icon="mdi:shield-off-outline"></ha-icon>Désarmer</button>
+      </dialog>
       <div id="simulation"><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
       <span id="status" aria-live="polite"></span></div><div id="general"></div>
       <div role="alert" id="warning"></div><nav></nav><div id="panel"></div>
@@ -277,6 +300,8 @@ class PresenceCard extends HTMLElement {
     const panel=this.ha.states[entity];
     const state=panel?.state;
     const attrs=panel?.attributes||{};
+    if(this.pinSession && (this.pinSession.entity!==entity || this.pinSession.state!==state ||
+        attrs.code_format!=="number")) this.pinSession.cancel();
     const labels={disarmed:"Désactivée",armed_night:"Mode nuit",armed_away:"Mode absence",
       armed_home:"À domicile",armed_vacation:"Vacances",armed_custom_bypass:"Personnalisé",
       arming:"Armement…",disarming:"Désarmement…",pending:"Préalerte",triggered:"Déclenchée"};
@@ -293,22 +318,68 @@ class PresenceCard extends HTMLElement {
     }
     return panel;
   }
+  openPin(panel){
+    const dialog=this.el("pin"), submit=this.el("disarm"), mask=this.el("mask");
+    if(dialog.open) return;
+    let digits="",timer;
+    const cancel=()=>{
+      clearTimeout(timer);
+      digits=mask.textContent="";
+      submit.disabled=true;
+      this.pinSession=null;
+      if(dialog.open) dialog.close();
+    };
+    const session=this.pinSession={entity:panel.entity_id,state:panel.state,cancel};
+    const edit=key=>{
+      if(this.pinSession!==session) return;
+      digits=key==="Delete"?"":key==="Backspace"?digits.slice(0,-1):digits+key;
+      mask.textContent="•".repeat(digits.length);
+      submit.disabled=!digits;
+      clearTimeout(timer);
+      timer=setTimeout(cancel,30000);
+    };
+    this.el("pinTitle").textContent=this.el("panelName").textContent;
+    this.el("pinClose").onclick=dialog.oncancel=cancel;
+    for(let i=0;i<10;i++) this.el("digit"+i).onclick=()=>edit(String(i));
+    this.el("erasePin").onclick=()=>edit("Backspace");
+    this.el("clearPin").onclick=()=>edit("Delete");
+    dialog.onkeydown=e=>{
+      e.stopPropagation();
+      if(/^[0-9]$/.test(e.key)||["Backspace","Delete"].includes(e.key)){
+        e.preventDefault();
+        edit(e.key);
+      }
+    };
+    submit.onclick=()=>{
+      this.syncAlarm();
+      if(!digits || this.pinSession!==session || !dialog.open || this.el("off").disabled) return;
+      const code=digits;
+      cancel();
+      return this.sendAlarm(session.entity,"alarm_disarm",{code});
+    };
+    edit("Delete");
+    dialog.showModal();
+  }
   async commandAlarm(id,service){
     const panel=this.syncAlarm();
     if(!panel || this.el(id).disabled) return;
     const error=this.el("alarmError");
     error.textContent="";
     const entityId=panel.entity_id;
+    if(id==="off" && panel.attributes.code_format==="number") return this.openPin(panel);
     if(panel.attributes.code_format && (id==="off" || panel.attributes.code_arm_required!==false)){
       this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId},bubbles:true,composed:true}));
       return;
     }
+    return this.sendAlarm(entityId,service);
+  }
+  async sendAlarm(entityId,service,data={}){
     this.sendingAlarm=true;
     this.syncAlarm();
     try{
-      await this.ha.callService("alarm_control_panel",service,{entity_id:entityId});
+      await this.ha.callService("alarm_control_panel",service,{entity_id:entityId,...data});
     }catch{
-      error.textContent="Commande refusée. Vérifiez la centrale dans Home Assistant.";
+      this.el("alarmError").textContent="Commande refusée. Vérifiez la centrale dans Home Assistant.";
     }finally{
       this.sendingAlarm=false;
       this.syncAlarm();
@@ -380,6 +451,7 @@ class PresenceCard extends HTMLElement {
     }
   }
   disconnectedCallback(){
+    this.pinSession?.cancel();
     if(this.el("settings")?.open) this.el("settings").close();
     this.cancelFlow();
   }

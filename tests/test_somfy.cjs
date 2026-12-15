@@ -1,5 +1,7 @@
 const fs=require('fs'),assert=require('assert/strict')
 class Element {
+ showModal(){this.open=true}
+ close(){this.open=false}
  constructor(tag=''){this.tagName=tag.toUpperCase();this.dataset={};this.children=[]}
  attachShadow(){this.shadowRoot=new Element()}
  append(...nodes){this.children.push(...nodes)}
@@ -33,6 +35,17 @@ for(const [btn,action] of [['night','alarm_arm_night'],['away','alarm_arm_away']
 }
 p.state='armed_away';card.sync();
 let info;card.dispatchEvent=e=>info=e;
+const press=id=>card.el(id).onclick();
+await press('off');assert(card.el('pin').open);
+press('digit0');press('digit1');press('erasePin');press('digit2');
+assert.equal(card.el('mask').textContent,'••');assert.equal(calls.length,0);
+await press('disarm');assert.deepEqual(calls.pop(),['alarm_control_panel','alarm_disarm',{entity_id:id,code:'02'}]);
+assert.equal(card.el('mask').textContent,'');
+for(const cancel of [()=>press('pinClose'),()=>card.disconnectedCallback(),()=>{p.state='armed_night';card.sync()}]){
+ await press('off');press('digit3');cancel();await press('disarm');
+ assert(!card.el('pin').open);assert.equal(calls.length,0);
+}
+p.attributes.code_format='text';
 await card.el('off').onclick();assert.equal(info.detail.entityId,id);assert.equal(calls.length,0);
 p.attributes.code_format=null;await card.el('off').onclick();assert.equal(calls.pop()[1],'alarm_disarm');
 p.state='triggered';card.sync();assert(card.el('night').disabled);assert(!card.el('off').disabled);
