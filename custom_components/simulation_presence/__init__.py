@@ -85,7 +85,7 @@ class Runtime:
         self.stopped = False
         self.entities = {}
         self.alarm = Alarm(self, async_call_later, async_reproduce_state)
-        self.master = Master(self, hass.data.get(DOMAIN))
+        self.master = Master(self, entry.data.get("_follow", hass.data.get(DOMAIN)))
         self.detectors = Detectors(self, async_call_later)
         self.local = Detectors(self, async_call_later, local=True) if self.alarm.local_panel else None
 

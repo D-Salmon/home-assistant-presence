@@ -65,7 +65,7 @@ class PresenceCard extends HTMLElement {
         #modes button:nth-child(2){background:var(--lilac);color:var(--violet);--mode:#6138a5}
         #modes button:nth-child(3){background:var(--rose);color:var(--red);--mode:#ac2944}
         #modes button[aria-pressed=true]:disabled{background:var(--mode);color:white;opacity:1;cursor:default}
-        #jointFields input{width:100%;margin-top:5px;padding:10px;border:1px solid var(--edge);background:var(--field);color:var(--ink);border-radius:8px;font-size:16px}
+        #jointFields input,#inputs input[type=password]{width:100%;margin-top:5px;padding:10px;border:1px solid var(--edge);background:var(--field);color:var(--ink);border-radius:8px;font-size:16px}
         #joint{overflow:auto}
         #jointResult:not(:empty){margin:0 16px 10px;color:var(--amber);font-size:14px}
         #localArea[hidden]{display:none}
@@ -196,7 +196,11 @@ class PresenceCard extends HTMLElement {
       this.el(id).onclick=()=>this.commandAlarm(id,service);
     this.el("configure").onclick=()=>this.configure();
     this.el("dismiss").onclick=()=>this.el("settings").close();
-    this.el("settings").onclose=()=>this.cancelFlow();
+    this.el("settings").onclose=()=>{
+      if(this.pinInput)this.pinInput.value="";
+      this.pinInput=null;
+      this.cancelFlow();
+    };
     this.tabs = pages.map(([title],i)=>{
       const button = document.createElement("button");
       const icon=document.createElement("ha-icon");
@@ -577,6 +581,9 @@ class PresenceCard extends HTMLElement {
     const dedicated=focusKey==="sirens"||focusKey==="sensors_night"||focusKey==="sensors_away";
     this.el("heading").textContent=dedicated?names[focusKey]:"Reconfigurer les équipements";
     const read={};
+    let clearPin;
+    const supportsPin=step.data_schema.some(field=>field.name==="alarmo_pin");
+    this.pinInput=null;
     const states=this.ha.states;
     const title=id=>states[id]?.attributes.friendly_name || this.ha.entities?.[id]?.name || id;
     const eligible=id=>{
@@ -592,6 +599,7 @@ class PresenceCard extends HTMLElement {
       .sort((a,b)=>title(a).localeCompare(title(b),"fr"));
     for(const field of step.data_schema){
       const key=field.name;
+      if(key==="alarmo_pin" || key==="clear_pin")continue;
       if(!names[key]) throw Error("Mettez à jour la carte avant de reconfigurer.");
       const initial=field.description?.suggested_value ?? field.suggested_value ?? field.default;
       if(dedicated && key!==focusKey){
@@ -662,6 +670,29 @@ class PresenceCard extends HTMLElement {
         inputs.append(note);
       }
       read[key]=()=>[...selected];
+      if(key==="local_panel" && supportsPin){
+        const label=document.createElement("label"), title=document.createElement("span");
+        const configured=this.ha.states[this.ids.get("detectors")]?.attributes.master_configured;
+        title.textContent="Code PIN Alarmo · Somfy maître";
+        const pin=this.pinInput=document.createElement("input");
+        pin.type="password";
+        pin.inputMode="numeric";
+        pin.autocomplete="new-password";
+        pin.pattern="[0-9]+";
+        pin.placeholder=configured?"Vide pour conserver le code":"Facultatif · code numérique";
+        label.append(title,pin);
+        const hint=document.createElement("p");
+        hint.textContent="En mode Somfy + locale, Alarmo suivra les armements et désarmements reçus de Somfy. Utilisez un code dédié. Home Assistant le conserve localement.";
+        inputs.append(label,hint);
+        if(configured){
+          const remove=document.createElement("label");
+          clearPin=document.createElement("input");
+          clearPin.type="checkbox";
+          clearPin.onchange=()=>{pin.disabled=clearPin.checked;if(pin.disabled)pin.value="";};
+          remove.append(clearPin," Effacer le code enregistré et désactiver le suivi");
+          inputs.append(remove);
+        }
+      }
     }
     if(Object.keys(read).length!==Object.keys(names).length) throw Error("Formulaire incomplet. Utilisez la fiche de l’intégration.");
     dialog.oncancel=e=>{if(this.saving)e.preventDefault();};
@@ -678,6 +709,12 @@ class PresenceCard extends HTMLElement {
       }
       if(!data.volets.length){msg.textContent="Sélectionnez au moins un volet.";return;}
       if(new Set([data.cuisine,data.bureau,data.couloir,data.chambre_1,data.chambre_2,data.chambre_3]).size!==6){msg.textContent="Choisissez six éclairages distincts.";return;}
+      if(this.pinInput?.value){
+        if(!data.local_panel.length){msg.textContent="Sélectionnez Alarmo comme centrale locale.";return;}
+        data.alarmo_pin=this.pinInput.value;
+        this.pinInput.value="";
+      }
+      if(clearPin?.checked)data.clear_pin=true;
       this.saving=true;
       this.el("save").disabled=this.el("dismiss").disabled=true;
       try{
@@ -687,7 +724,7 @@ class PresenceCard extends HTMLElement {
           this.phoneFeedback="";
           dialog.close();
         }else msg.textContent="Configuration refusée. Vérifiez les entités sélectionnées.";
-      }catch(err){msg.textContent=err.message||"Enregistrement impossible.";}
+      }catch{msg.textContent="Enregistrement impossible. Vérifiez les réglages et ressaisissez le code si nécessaire.";}
       finally{
         this.saving=false;
         this.el("save").disabled=this.el("dismiss").disabled=false;

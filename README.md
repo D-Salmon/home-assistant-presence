@@ -6,11 +6,17 @@
 
 Cette intégration locale pilote six lumières et un ou plusieurs volets. La carte propose quatre onglets, **Éclairage**, **Volets**, **Alarme** et **Détecteurs**. La simulation est désactivée à la première installation.
 
-## Somfy maître avec Alarmo (2.1.0)
+## Somfy maître avec Alarmo (2.1.1)
 
 Si Alarmo est installé, utilisez-le directement comme centrale locale. Dans **Reconfigurer**, sélectionnez Somfy en premier et Alarmo comme centrale locale. Vérifiez les modes Nuit et Absence et configurez dans Alarmo un utilisateur dédié avec un code autorisé à armer et désarmer.
 
-Dans `secrets.yaml`, ajoutez une clé `alarmo_suivi_pin` avec ce code entre guillemets. Gardez-le privé. Le fichier contient le code en clair. Limitez l’accès aux fichiers et sauvegardes. Dans `configuration.yaml`, ajoutez ce bloc en adaptant les identifiants aux entités sélectionnées.
+Dans **Reconfigurer → Code PIN Alarmo · Somfy maître**, entrez le code numérique de cet utilisateur et validez. Aucun YAML à modifier. Avec les deux centrales désarmées, sélectionnez **Détecteurs → Fonctionnement → Somfy + locale**. La mention **Somfy maître** indique que le suivi est configuré. Elle ne confirme pas que le code est accepté par Alarmo.
+
+Le champ reste vide à la réouverture. Laissez-le vide pour conserver le code, saisissez un autre code pour le remplacer ou cochez la case d’effacement pour désactiver le suivi. Un changement de centrale supprime le code de la paire précédente. Home Assistant conserve le PIN en clair dans les données locales de l’intégration. Protégez ces fichiers et les sauvegardes. Le code saisi dans la carte est prioritaire sur le YAML. L’effacement désactive aussi le suivi YAML sans modifier vos fichiers.
+
+### Ancienne configuration YAML facultative
+
+Si vous utilisez déjà le YAML, vous pouvez le conserver. Dans `secrets.yaml`, ajoutez une clé `alarmo_suivi_pin` avec ce code entre guillemets. Dans `configuration.yaml`, ajoutez ce bloc en adaptant les identifiants aux entités sélectionnées.
 
 ```yaml
 simulation_presence:

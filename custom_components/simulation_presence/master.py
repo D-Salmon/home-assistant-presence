@@ -12,6 +12,24 @@ KNOWN = set(SERVICES) | {"armed_home", "armed_vacation", "armed_custom_bypass",
                          "arming", "disarming", "pending", "triggered"}
 
 
+def follow_update(data, previous):
+    """Consume form-only fields. Keep an existing secret only for the same pair."""
+    pin = data.pop("alarmo_pin", "") or ""
+    clear = data.pop("clear_pin", False)
+    local = data.get("local_panel") or []
+    if clear and pin:
+        return "pin_conflict"
+    if pin:
+        if len(local) != 1 or local[0] == data["alarme"] or not pin.isascii() or not pin.isdigit():
+            return "invalid_pin"
+        data["_follow"] = dict(master_panel=data["alarme"], local_panel=local[0], local_code=pin)
+    elif clear or (previous and (previous["master_panel"] != data["alarme"]
+                                or local != [previous["local_panel"]])):
+        # An explicit empty override also prevents falling back to an old YAML secret.
+        data["_follow"] = {}
+    return None
+
+
 class Master:
     def __init__(self, runtime, config):
         self.rt = runtime
