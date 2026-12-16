@@ -24,6 +24,11 @@ card.hass=hass;
 let id='alarm_control_panel.somfy_mock';
 states['select.fake']={entity_id:'select.fake',state:'off',attributes:{simulation_presence_key:'detectors',panel:id}};
 card.ids.set('detectors','select.fake');
+const Mini=customElements.get(window.customCards.find(c=>c.name==='Alarme Somfy').type);
+const mini=new Mini();mini.setConfig(Mini.getStubConfig());
+mini.hass=hass;assert(mini.el('away').disabled);
+assert.equal(mini.el('simulation'),null);
+assert.equal(mini.el('settings'),null);
 const p=states[id]={entity_id:id,state:'disarmed',attributes:{supported_features:14,code_arm_required:false,code_format:'number'}};
 card.sync();
 assert.equal(card.el('off').disabled,true);
@@ -34,6 +39,11 @@ for(const [btn,action] of [['night','alarm_arm_night'],['away','alarm_arm_away']
  assert.equal(card.el('central').textContent,'Désactivée');
 }
 p.state='armed_away';card.sync();
+mini.hass=hass;assert(mini.el('away').disabled);assert(!mini.el('night').disabled);
+await mini.el('off').onclick();assert(mini.el('pin').open);
+mini.disconnectedCallback();assert.equal(calls.length,0);
+await mini.el('night').onclick();
+assert.deepEqual(calls.pop(),['alarm_control_panel','alarm_arm_night',{entity_id:id}]);
 let info;card.dispatchEvent=e=>info=e;
 const press=id=>card.el(id).onclick();
 await press('off');assert(card.el('pin').open);

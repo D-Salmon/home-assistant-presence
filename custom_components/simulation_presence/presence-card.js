@@ -171,14 +171,14 @@ class PresenceCard extends HTMLElement {
           <button id="erasePin" aria-label="Supprimer le dernier chiffre"><ha-icon icon="mdi:backspace-outline"></ha-icon></button></div>
         <button id="disarm" disabled><ha-icon icon="mdi:shield-off-outline"></ha-icon>Désarmer</button>
       </dialog>
-      <div id="simulation"><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
+      ${this.alarmOnly?"":`<div id="simulation"><h2><ha-icon icon="mdi:home-clock" aria-hidden="true"></ha-icon>Simulation de présence</h2>
       <span id="status" aria-live="polite"></span></div><div id="general"></div>
       <div role="alert" id="warning"></div><nav></nav><div id="panel"></div>
       <button id="configure" hidden><ha-icon icon="mdi:cog"></ha-icon>Reconfigurer</button>
       <dialog id="settings" aria-labelledby="heading"><h2 id="heading">Reconfigurer les équipements</h2>
       <form id="form"><div id="inputs"></div><div role="alert" id="message"></div>
       <div class="actions"><button type="button" id="dismiss">Annuler</button><button type="submit" id="save">Valider</button></div></form></dialog>
-      <div role="alert" id="error"></div></ha-card>`;
+      <div role="alert" id="error"></div>`}</ha-card>`;
     this.el = id => this.shadowRoot.getElementById(id);
     this.modes=[
       ["off","disarmed","alarm_disarm",0],
@@ -187,6 +187,7 @@ class PresenceCard extends HTMLElement {
     ];
     for(const [id,,service] of this.modes)
       this.el(id).onclick=()=>this.commandAlarm(id,service);
+    if(this.alarmOnly) return;
     this.el("configure").onclick=()=>this.configure();
     this.el("dismiss").onclick=()=>this.el("settings").close();
     this.el("settings").onclose=()=>this.cancelFlow();
@@ -390,6 +391,7 @@ class PresenceCard extends HTMLElement {
     this.syncAlarm();
     const get=k=>this.ha.states[this.ids.get(k)];
     this.el("surface").dataset.dark=String(this.ha.themes?.darkMode ?? window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? false);
+    if(this.alarmOnly) return;
     const status=this.el("status");
     const manual=get("simulation_presence");
     const alarmState=this.ha.states[get("detectors")?.attributes.panel]?.state;
@@ -641,6 +643,17 @@ class PresenceCard extends HTMLElement {
 class PresenceEditor extends HTMLElement {
   setConfig(){this.textContent="Les réglages sont accessibles directement sur la carte après enregistrement.";}
 }
+const alarmTag="simulation-presence-alarm-card";
+class AlarmCard extends PresenceCard {
+  static getStubConfig(){return {type:"custom:"+alarmTag};}
+  static getConfigElement(){
+    const note=document.createElement("p");
+    note.setConfig=()=>{note.textContent="Cette carte utilise la centrale choisie dans Simulation de présence.";};
+    return note;
+  }
+  get alarmOnly(){return true;}
+  getCardSize(){return 3;}
+}
 if(!customElements.get(tag)){
   customElements.define("simulation-presence-editor",PresenceEditor);
   customElements.define(tag,PresenceCard);
@@ -649,4 +662,9 @@ window.customCards=window.customCards||[];
 if(!window.customCards.some(card=>card.type===tag)){
   window.customCards.push({type:tag,name:"Simulation de présence",preview:true,
     description:"Éclairage, volets, alarme et détecteurs."});
+}
+if(!customElements.get(alarmTag)) customElements.define(alarmTag,AlarmCard);
+if(!window.customCards.some(card=>card.type===alarmTag)){
+  window.customCards.push({type:alarmTag,name:"Alarme Somfy",preview:true,
+    description:"Désactivation, Nuit et Absence avec le clavier de Simulation de présence."});
 }
